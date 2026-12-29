@@ -160,7 +160,7 @@ impl Renew {
         cx.notify();
     }
 
-    pub fn start(&self) -> std::io::Result<()> {
-        std::process::Command::new(&self.exe).spawn().map(drop)
+    pub fn start(&self, paths: &[PathBuf]) -> std::io::Result<()> {
+        std::process::Command::new(&self.exe).args(paths).spawn().map(drop)
     }
 }

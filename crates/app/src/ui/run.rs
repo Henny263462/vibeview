@@ -76,7 +76,8 @@ impl Main {
 
     pub(super) fn restart(&mut self, cx: &mut Context<Self>) {
         crate::door::shut();
-        match renew(cx).read(cx).start() {
+        let paths: Vec<_> = self.tabs.iter().map(|tab| tab.view.clone()).chain(self.view()).map(|view| view.read(cx).path.clone()).collect();
+        match renew(cx).read(cx).start(&paths) {
             Ok(()) => cx.quit(),
             Err(error) => self.say(tf("VibeView could not restart: {}", &[&error]), true, cx),
         }
