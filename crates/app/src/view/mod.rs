@@ -23,6 +23,9 @@ mod quill;
 mod run;
 mod save;
 mod seal;
+mod send;
+mod send_card;
+mod sent;
 mod sheet;
 mod show;
 mod signs;
@@ -57,6 +60,7 @@ pub enum Tool {
     Place,
     Veil,
     Seal,
+    Spot,
 }
 
 pub enum Said {
@@ -115,6 +119,7 @@ pub struct View {
     proofs: Vec<seal::Proof>,
     signs: Vec<signs::Sign>,
     mix: Option<[f32; 3]>,
+    send: Option<Box<send::Sending>>,
     past: undo::Past,
     picked: pick::Picked,
     chosen: Option<mark::Chosen>,
@@ -186,6 +191,7 @@ impl View {
             proofs: Vec::new(),
             signs: Vec::new(),
             mix: None,
+            send: None,
             past: undo::Past::default(),
             picked: pick::Picked::default(),
             chosen: None,

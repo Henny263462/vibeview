@@ -69,6 +69,7 @@ pub const COMMANDS: &[Command] = &[
     c("text.read", "Recognize text in scans", "scan", ""),
     c("seal.start", "Sign digitally", "seal", ""),
     c("send.start", "Send for signing", "send", ""),
+    c("send.list", "Sent documents", "mail", ""),
     c("view.night", "Dark pages", "moon", ""),
     c("view.in", "Zoom in", "plus", "ctrl-+"),
     c("view.out", "Zoom out", "minus", "ctrl--"),

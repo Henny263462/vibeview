@@ -32,6 +32,7 @@ impl View {
             "escape" if self.sheet.is_some() => self.sheet = None,
             "escape" if self.chosen.is_some() || !self.picked.is_empty() => self.drop_marks(),
             "escape" if !self.leafs.is_empty() => self.leafs.clear(),
+            "escape" if self.tool == Tool::Spot => self.to_stage(super::send::Stage::People, cx),
             "escape" if self.tool != Tool::Point => self.choose(Tool::Point, cx),
             _ => return,
         }
@@ -104,6 +105,8 @@ impl View {
             "put.picture" => self.ask_picture(window, cx),
             "text.read" => self.read_scans(cx),
             "seal.start" => self.begin_seal(cx),
+            "send.start" => self.begin_send(false, window, cx),
+            "send.list" => self.begin_send(true, window, cx),
             "view.night" => self.shelf.update(cx, |shelf, cx| shelf.set(cx, |saved| saved.night = !saved.night)),
             id if id.starts_with("page.") => self.leaf_run(id, window, cx),
             "text.find" => self.open_find(window, cx),

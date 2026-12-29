@@ -5,7 +5,7 @@
 
 ![A PDF with handwriting, a highlight and the tool bar](docs/shots/page-dark.webp)
 
-VibeView opens PDF files, and you write, draw and highlight right on the pages. Everything is saved in the PDF itself, so other readers show it too.
+VibeView opens PDF files, and you write, draw and highlight right on the pages. It also fills in forms, signs and arranges pages. Everything is saved in the PDF itself, so other readers show it too.
 It is written entirely in Rust: [hayro](https://github.com/LaurenzV/hayro) reads and renders the pages, and [GPUI](https://www.gpui.rs) draws the interface on the graphics card. There is no browser inside.
 
 The interface speaks English and German. It follows Windows, or you choose under Settings.
@@ -44,20 +44,42 @@ The check asks GitHub for the list of versions and sends nothing about you or yo
 - Opens each PDF where you stopped reading
 - PDFs with a password, printing, full screen (`F11`)
 - Select and copy text
+- Dark pages for reading at night
 
 **Drawing**
-- Pens with pressure, highlighter, two kinds of eraser, lasso, shapes
+- Up to twelve pens in any colour and width (right click to edit or remove one)
+- Pen pressure, highlighter, two kinds of eraser, lasso, shapes
 - Hold the pen still at the end of a stroke and it becomes a clean line, circle, rectangle or triangle
 - Select text and highlight it in five colours (`Ctrl H` takes the colour of your highlighter)
 - Move, scale, recolour and delete what you have drawn, also after saving
+- Unsaved work comes back after a crash
 - Touch: scroll with one finger, zoom with two. If you like, the finger draws too
+
+**Filling in and signing** (menu "Edit")
+- Forms: text, check boxes, choices and lists
+- Put text, the date, check marks, stamps and pictures anywhere on a page
+- Signatures: draw, type or load a picture once and use them again
+- Digital signature with a certificate from Windows, or one VibeView makes for you. It also checks signatures and shows changes made afterwards
+- Send a PDF to others for signing through [Documenso](https://documenso.com), with your own account or server. Remind, withdraw and load the signed file
+
+**Pages**
+- Move, rotate, delete, insert blank pages, insert another PDF, save pages as a new file
+- Copy pages as a PDF to paste them into [VibeNote](https://github.com/Henny263462/vibenote)
+- Black out: the text and pictures below are removed from the file, not just covered
+- Recognize text in scans, with the text recognition of Windows
 
 ## How drawings are saved
 
 Drawings and highlights become ordinary PDF annotations. VibeView appends them to the end of the file and leaves the original content untouched, so saving is quick and nothing in the document changes.
 Only drawings made with VibeView can be changed in it. Annotations from other programs are shown, but stay as they are.
 
-Not included yet: filling in forms, adding text notes, and moving or deleting pages.
+Moving pages and blacking out rewrite the file. A page with something blacked out becomes a picture, so its remaining text can no longer be selected.
+
+## Good to know
+
+- A signature you draw or place is a picture. Only the digital signature protects the file against changes. Other programs show it as "unknown" if VibeView made the certificate itself.
+- For Documenso you need an account or your own server and an API token. VibeView keeps the token in the Windows Credential Manager. Only then, and only for the PDF you send, does a file leave your computer.
+- Scripts inside forms and XFA forms do not work. PDFs with a password cannot be signed digitally or sent.
 
 ## Build
 

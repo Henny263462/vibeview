@@ -58,6 +58,7 @@ pub struct Saved {
     pub text_hand: bool,
     pub text_color: String,
     pub signer: String,
+    pub sign_home: String,
 }
 
 impl Default for Saved {
@@ -84,6 +85,7 @@ impl Default for Saved {
             text_hand: false,
             text_color: "#17181b".into(),
             signer: String::new(),
+            sign_home: String::new(),
         }
     }
 }

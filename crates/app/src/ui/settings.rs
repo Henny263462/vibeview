@@ -86,8 +86,8 @@ impl Settings {
                 &[
                     &format!("VibeView {VERSION}"),
                     t("Free software under the AGPL 3.0, written entirely in Rust."),
-                    t("Fonts: Inter and JetBrains Mono (SIL Open Font License). Icons: Lucide (ISC). PDF rendering: hayro."),
-                    t("VibeView only asks GitHub for new versions. You can turn that off under Updates. Your files never leave this computer."),
+                    t("Fonts: Inter, JetBrains Mono and Caveat (SIL Open Font License). Icons: Lucide (ISC). PDF rendering: hayro."),
+                    t("VibeView only asks GitHub for new versions. You can turn that off under Updates. Your files stay on this computer, unless you send one off to be signed."),
                 ],
                 c,
             ),

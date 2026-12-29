@@ -10,6 +10,7 @@ use vibeview_lang::{many, t, tf};
 pub enum Sheet {
     Sign(Maker),
     Seal(Sealing),
+    Send,
 }
 
 impl View {
@@ -30,6 +31,11 @@ impl View {
                 let body = self.sealing_body(&mut sealing, c, window, cx);
                 self.sheet = Some(Sheet::Seal(sealing));
                 ("seal", t("Sign digitally").into(), 460., body)
+            }
+            Sheet::Send => {
+                let body = self.send_body(c, window, cx);
+                self.sheet = Some(Sheet::Send);
+                ("send", self.send_title().into(), 540., body)
             }
         };
         let head = div()
@@ -73,7 +79,9 @@ impl View {
             let row = div().flex().items_center().gap(px(12.)).child(text.clone()).child(line);
             chips.push(chip(row.when(self.stop.is_some(), |row| row.child(halt))));
         }
-        if self.tool == Tool::Veil {
+        if self.tool == Tool::Spot {
+            chips.push(chip(self.places_row(c, cx)));
+        } else if self.tool == Tool::Veil {
             chips.push(chip(self.veil_row(c, cx)));
         } else if let Some(note) = self.tool_note() {
             chips.push(chip(div().text_color(c.mid).child(note)));

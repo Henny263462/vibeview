@@ -10,6 +10,7 @@ mod door;
 mod drive;
 mod ocr;
 mod pointer;
+mod post;
 mod press;
 mod print;
 mod renew;
@@ -18,6 +19,7 @@ mod saved;
 mod shelf;
 mod theme;
 mod ui;
+mod vault;
 mod view;
 
 use futures::StreamExt;

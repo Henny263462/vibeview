@@ -146,7 +146,7 @@ impl Main {
             Said::Menu(at) => self.menu = Some(self.view_menu(*at, view, cx)),
             Said::Zoom(at) => self.menu = Some(self.zoom_menu(*at, view, cx)),
             Said::Run(id) => self.run(id, window, cx),
-            Said::Edit(at) => self.menu = Some(self.edit_menu(*at)),
+            Said::Edit(at) => self.menu = Some(self.edit_menu(*at, !shelf(cx).read(cx).saved.sign_home.is_empty())),
             Said::Choose(at, page, field) => self.menu = Some(self.choice_menu(*at, *page, field, view)),
             Said::Field(at, page, field) => {
                 let (at, page, field) = (*at, *page, (**field).clone());

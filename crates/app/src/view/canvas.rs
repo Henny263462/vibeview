@@ -59,7 +59,7 @@ impl Element for Canvas {
             });
         });
         let view = self.0.read(cx);
-        let mouse = matches!(view.tool, Tool::Hand | Tool::Text | Tool::Place | Tool::Veil | Tool::Seal);
+        let mouse = matches!(view.tool, Tool::Hand | Tool::Text | Tool::Place | Tool::Veil | Tool::Seal | Tool::Spot);
         let (draws, hides) = (view.is_ready() && !mouse && view.sheet.is_none(), view.has_mark());
         crate::pointer::aim(Aim { view: self.0.downgrade(), area: bounds, scale: window.scale_factor(), draws, hides });
         self.listen(hitbox, window);
@@ -126,7 +126,7 @@ impl View {
             _ if self.on_bar(self.mouse) => return CursorStyle::Arrow,
             _ if self.has_mark() => return CursorStyle::Arrow,
             (_, Tool::Hand) => return CursorStyle::OpenHand,
-            (_, Tool::Form(_) | Tool::Veil | Tool::Seal) => return CursorStyle::Crosshair,
+            (_, Tool::Form(_) | Tool::Veil | Tool::Seal | Tool::Spot) => return CursorStyle::Crosshair,
             (_, Tool::Text) => return CursorStyle::IBeam,
             (_, Tool::Place) => return CursorStyle::ClosedHand,
             _ => {}

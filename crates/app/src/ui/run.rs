@@ -35,7 +35,6 @@ impl Main {
             "tab.next" if count > 1 => self.show(self.active.map(|index| (index + 1) % count), window, cx),
             "tab.last" if count > 1 => self.show(self.active.map(|index| (index + count - 1) % count), window, cx),
             "tool.finger" => shelf(cx).update(cx, |shelf, cx| shelf.set(cx, |saved| saved.finger = !saved.finger)),
-            "send.start" => self.say("…", false, cx),
             "file.print" => self.print(window, cx),
             "file.reveal" => {
                 if let Some(view) = self.view() {

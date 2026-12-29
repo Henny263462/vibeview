@@ -79,7 +79,7 @@ impl View {
         (self.touch.start, self.touch.act, self.touch.speed) = (finger.at, Act::Tap, Point::default());
         self.touch.heard = Some(Instant::now());
         let draws = self.shelf.read(cx).saved.finger;
-        if matches!(self.tool, Tool::Veil | Tool::Seal) {
+        if matches!(self.tool, Tool::Veil | Tool::Seal | Tool::Spot) {
             let (page, from) = self.leaf(finger.at);
             (self.touch.act, self.drag) = (Act::Frame, Some(Drag::Frame { page, from, to: from }));
             return;

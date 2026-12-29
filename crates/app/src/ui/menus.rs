@@ -23,11 +23,11 @@ impl Main {
         Menu { at, entries }
     }
 
-    pub(super) fn edit_menu(&self, at: Point<Pixels>) -> Menu {
+    pub(super) fn edit_menu(&self, at: Point<Pixels>, sent: bool) -> Menu {
         let parts: [&[&'static str]; 3] = [
             &["put.text", "put.sign", "put.date", "put.check", "put.cross", "put.stamp", "put.picture"],
             &["page.show", "page.insert", "text.read", "veil.start"],
-            &["seal.start", "send.start"],
+            if sent { &["seal.start", "send.start", "send.list"] } else { &["seal.start", "send.start"] },
         ];
         let mut entries = Vec::new();
         for part in parts {

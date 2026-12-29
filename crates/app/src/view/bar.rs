@@ -40,6 +40,7 @@ pub fn tool_name(tool: Tool) -> &'static str {
         Tool::Place => "put.sign",
         Tool::Veil => "veil.start",
         Tool::Seal => "seal.start",
+        Tool::Spot => "send.start",
     }
 }
 
@@ -127,7 +128,7 @@ impl View {
     }
 
     fn edits(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let on = matches!(self.tool, Tool::Text | Tool::Place | Tool::Veil | Tool::Seal);
+        let on = matches!(self.tool, Tool::Text | Tool::Place | Tool::Veil | Tool::Seal | Tool::Spot);
         let (hover, color) = (if on { c.soft } else { c.hover }, if on { c.accent } else { c.mid });
         let button = div()
             .id("edits")
@@ -208,6 +209,7 @@ impl Render for View {
             .when(ready, |page| {
                 page.children(self.field_box(&c, cx))
                     .children(self.text_box(&c, cx))
+                    .children(self.places(&c, cx))
                     .children(self.picked_card(&c, cx))
                     .children(self.chosen_card(&c, cx))
                     .children(self.top_cards(&c, cx))

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VibeView</title>
-<meta name="description" content="PDFs lesen und darauf zeichnen. Eine native Windows-App in Rust, Open Source.">
+<meta name="description" content="PDFs lesen, ausfüllen, unterschreiben und darauf zeichnen. Eine native Windows-App in Rust, Open Source.">
 <meta property="og:title" content="VibeView">
-<meta property="og:description" content="Read PDFs and draw on them. A native Windows app in Rust, open source.">
+<meta property="og:description" content="Read, fill in, sign and draw on PDFs. A native Windows app in Rust, open source.">
 <meta property="og:image" content="https://henny263462.github.io/vibeview/shots/share.png">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
@@ -50,8 +50,8 @@
     <div>
       <h2><span lang="de">Stift, Textmarker und Formen</span><span lang="en">Pen, highlighter and shapes</span></h2>
       <p>
-        <span lang="de">Dein Stift schreibt mit Druck. Hältst du am Ende eines Strichs kurz still, wird daraus eine saubere Linie, ein Kreis oder ein Rechteck.</span>
-        <span lang="en">Your pen writes with pressure. Hold still at the end of a stroke and it becomes a clean line, circle or rectangle.</span>
+        <span lang="de">Dein Stift schreibt mit Druck. Farbe und Breite stellst du frei ein und legst dir bis zu zwölf Stifte an. Hältst du am Ende eines Strichs kurz still, wird daraus eine saubere Linie, ein Kreis oder ein Rechteck.</span>
+        <span lang="en">Your pen writes with pressure. Set any colour and width and keep up to twelve pens. Hold still at the end of a stroke and it becomes a clean line, circle or rectangle.</span>
       </p>
       <p>
         <span lang="de">Mit dem Lasso wählst du aus, was du gezeichnet hast, und verschiebst es, änderst Größe und Farbe oder löschst es. Das geht auch noch nach dem Speichern.</span>
@@ -78,16 +78,51 @@
     </picture>
   </section>
 
+  <section class="part">
+    <div>
+      <h2><span lang="de">Ausfüllen und unterschreiben</span><span lang="en">Fill in and sign</span></h2>
+      <p>
+        <span lang="de">Klick in ein Formular und tipp los. Hat die PDF keine Felder, setzt du Text, Haken, Datum oder Stempel einfach selbst auf die Seite. Deine Unterschrift zeichnest du einmal, danach ist sie immer da.</span>
+        <span lang="en">Click into a form and type. If the PDF has no fields, put text, check marks, the date or stamps on the page yourself. Draw your signature once and it is always there.</span>
+      </p>
+      <p>
+        <span lang="de">Du kannst auch digital mit einem Zertifikat signieren. VibeView prüft Signaturen und sagt dir, ob eine Datei danach verändert wurde. Sollen andere unterschreiben, verschickst du die PDF über <a href="https://documenso.com">Documenso</a>, mit deinem eigenen Konto oder Server.</span>
+        <span lang="en">You can sign digitally with a certificate too. VibeView checks signatures and tells you whether a file was changed afterwards. If others should sign, send the PDF through <a href="https://documenso.com">Documenso</a>, with your own account or server.</span>
+      </p>
+    </div>
+    <picture>
+      <source srcset="shots/form-dark.webp" media="(prefers-color-scheme: dark)">
+      <img class="shot" src="shots/form-light.webp" width="1424" height="745" loading="lazy" alt="Ein ausgefülltes Formular mit einer Unterschrift">
+    </picture>
+  </section>
+
+  <section class="part even">
+    <div>
+      <h2><span lang="de">Seiten ordnen</span><span lang="en">Arrange pages</span></h2>
+      <p>
+        <span lang="de">Zieh Seiten in der Vorschau an eine andere Stelle, dreh oder lösch sie, füg leere Seiten oder eine zweite PDF ein oder speicher einzelne Seiten als neue Datei.</span>
+        <span lang="en">Drag pages to another place in the thumbnails, rotate or delete them, insert blank pages or a second PDF, or save single pages as a new file.</span>
+      </p>
+    </div>
+    <div>
+      <h2><span lang="de">Schwärzen und Scans lesen</span><span lang="en">Black out and read scans</span></h2>
+      <p>
+        <span lang="de">Beim Schwärzen verschwindet der Text wirklich aus der Datei und liegt nicht nur unter einem Balken. In Scans erkennt VibeView den Text, danach kannst du ihn suchen und kopieren. Das läuft auf deinem Computer.</span>
+        <span lang="en">Blacking out really removes the text from the file instead of only covering it. In scans, VibeView recognizes the text, so you can search and copy it. This runs on your computer.</span>
+      </p>
+    </div>
+  </section>
+
   <section class="part even">
     <div>
       <h2><span lang="de">Es bleibt eine normale PDF</span><span lang="en">It stays an ordinary PDF</span></h2>
       <p>
-        <span lang="de">Zeichnungen landen als Anmerkungen in der Datei. Andere PDF-Programme zeigen sie also auch an, und der ursprüngliche Inhalt bleibt unverändert.</span>
-        <span lang="en">Drawings go into the file as annotations. Other PDF programs show them too, and the original content stays unchanged.</span>
+        <span lang="de">Zeichnungen landen als Anmerkungen in der Datei. Andere PDF-Programme zeigen sie also auch an, und der ursprüngliche Inhalt bleibt unverändert, solange du keine Seiten änderst oder schwärzt.</span>
+        <span lang="en">Drawings go into the file as annotations. Other PDF programs show them too, and the original content stays unchanged as long as you do not change pages or black something out.</span>
       </p>
       <p>
-        <span lang="de">Deine Dateien verlassen den Computer nicht. VibeView fragt nur GitHub nach neuen Versionen, und das kannst du abschalten.</span>
-        <span lang="en">Your files never leave the computer. VibeView only asks GitHub for new versions, and you can turn that off.</span>
+        <span lang="de">Deine Dateien bleiben auf deinem Computer, außer du verschickst selbst eine zum Unterschreiben. VibeView fragt nur GitHub nach neuen Versionen, und das kannst du abschalten.</span>
+        <span lang="en">Your files stay on your computer, unless you send one off to be signed. VibeView only asks GitHub for new versions, and you can turn that off.</span>
       </p>
     </div>
     <div>

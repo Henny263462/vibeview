@@ -87,7 +87,7 @@ impl View {
             Tool::Text if !writes => self.begin_text(page, spot, window, cx),
             Tool::Text => {}
             Tool::Place => self.put_down(page, spot, cx),
-            Tool::Veil | Tool::Seal => self.drag = Some(Drag::Frame { page, from: spot, to: spot }),
+            Tool::Veil | Tool::Seal | Tool::Spot => self.drag = Some(Drag::Frame { page, from: spot, to: spot }),
             Tool::Pen => self.begin_draw(page, spot, 0.5, None, cx),
             Tool::Form(form) => self.begin_draw(page, spot, 0.5, Some(form), cx),
             Tool::Rub => self.begin_rub(page, spot, cx),
@@ -207,6 +207,7 @@ impl View {
         let area = Frame::between(inside(from), inside(to));
         let small = area.wide() * self.zoom < 4. || area.high() * self.zoom < 4.;
         match self.tool {
+            Tool::Spot => self.add_mark(page, (!small).then_some(area), from, cx),
             Tool::Veil if !small => self.veils.push((page, area)),
             Tool::Seal => {
                 let area = if small { Frame::new(from[0] - 100., from[1] - 28., 200., 56.) } else { area };
