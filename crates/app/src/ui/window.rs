@@ -248,6 +248,10 @@ impl Render for Main {
             .text_size(px(14.))
             .line_height(px(20.))
             .track_focus(&self.focus)
+            .capture_any_mouse_up(cx.listener(|_, _, _, cx| {
+                let main = cx.entity();
+                cx.defer(move |cx| main.update(cx, |main, _| main.slot = None));
+            }))
             .on_key_down(cx.listener(Self::key))
             .on_drop(cx.listener(|main, paths: &ExternalPaths, window, cx| main.dropped(paths.paths(), window, cx)))
             .when(!bare, |page| page.child(self.header(window, cx)))

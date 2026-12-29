@@ -19,6 +19,7 @@ mod pen;
 mod pens;
 mod pick;
 pub mod put;
+mod quill;
 mod run;
 mod save;
 mod seal;
@@ -113,6 +114,7 @@ pub struct View {
     sheet: Option<sheet::Sheet>,
     proofs: Vec<seal::Proof>,
     signs: Vec<signs::Sign>,
+    mix: Option<[f32; 3]>,
     past: undo::Past,
     picked: pick::Picked,
     chosen: Option<mark::Chosen>,
@@ -183,6 +185,7 @@ impl View {
             sheet: None,
             proofs: Vec::new(),
             signs: Vec::new(),
+            mix: None,
             past: undo::Past::default(),
             picked: pick::Picked::default(),
             chosen: None,

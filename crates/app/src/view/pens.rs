@@ -4,8 +4,8 @@ use super::{Tool, View};
 use crate::commands::{find, spell};
 use crate::saved::{Quill, Saved};
 use crate::theme::Colors;
-use crate::ui::widgets::{card, choice, choices, icon, split, tip, tool_button};
-use gpui::{Context, Div, Stateful, div, prelude::*, px};
+use crate::ui::widgets::{card, choice, choices, icon, tip, tool_button};
+use gpui::{Context, Div, MouseButton, Stateful, div, prelude::*, px};
 use vibeview_core::model::Nib;
 use vibeview_lang::t;
 
@@ -35,7 +35,7 @@ impl View {
             .cursor_pointer()
             .when(on, |button| button.bg(c.soft))
             .hover(move |style| style.bg(hover))
-            .tooltip(tip(label, if on { t("click again to adjust") } else { "" }))
+            .tooltip(tip(label, if on { t("click again to edit") } else { t("right click to edit") }))
             .child(icon(name, 16., if on { c.accent } else { c.mid }))
             .child(div().w(px(16.)).h(px(4.)).rounded_full().bg(color_of(&quill.color)).when(hard, |line| line.border_1().border_color(c.low)))
             .on_click(cx.listener(move |view, _, _, cx| {
@@ -45,20 +45,40 @@ impl View {
                 view.choose(Tool::Pen, cx);
                 view.pop = pop;
             }))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |view, _, _, cx| {
+                    view.shelf.update(cx, |shelf, cx| shelf.set(cx, |saved| saved.quill = index));
+                    view.choose(Tool::Pen, cx);
+                    view.pop = Some(Pop::Quill);
+                }),
+            )
     }
 
     pub(super) fn pens(&self, saved: &Saved, roomy: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
         let plus = tool_button("quill-plus", "plus", false, c).tooltip(tip(t("Add pen"), "")).on_click(cx.listener(|view, _, _, cx| {
-            view.shelf.update(cx, |shelf, cx| {
-                shelf.set(cx, |saved| {
-                    let new = saved.quills.get(saved.quill).cloned().unwrap_or_default();
-                    saved.quills.push(new);
-                    saved.quill = saved.quills.len() - 1;
-                });
-            });
-            view.choose(Tool::Pen, cx);
-            view.pop = Some(Pop::Quill);
+            view.add_quill(cx);
         }));
+        let (open, hover) = (self.pop == Some(Pop::Quill), c.hover);
+        let more = div()
+            .id("quill-more")
+            .w(px(18.))
+            .h(px(30.))
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .rounded(px(6.))
+            .cursor_pointer()
+            .when(open, |button| button.bg(c.soft))
+            .hover(move |style| style.bg(hover))
+            .tooltip(tip(t("Edit pen"), ""))
+            .child(icon("up", 12., if open { c.accent } else { c.low }))
+            .on_click(cx.listener(move |view, _, _, cx| {
+                view.choose(Tool::Pen, cx);
+                view.pop = (!open).then_some(Pop::Quill);
+            }));
+        let mut more = Some(more);
         let shown = saved.quills.iter().enumerate().filter(|(index, _)| roomy || *index == saved.quill);
         let quills: Vec<_> = shown
             .map(|(index, quill)| {
@@ -66,11 +86,11 @@ impl View {
                 if index != saved.quill {
                     return div().flex_none().child(button);
                 }
-                let body = self.quill_card(quill, saved.quills.len() > 1, c, cx);
-                self.over(Pop::Quill, button, || body, cx)
+                let body = self.quill_card(quill, index, saved.quills.len(), c, cx);
+                self.over(Pop::Quill, button, || body, cx).flex().child(more.take().expect("one pen"))
             })
             .collect();
-        div().flex().flex_none().gap(px(1.)).children(quills).when(roomy && saved.quills.len() < 7, |bar| bar.child(plus))
+        div().flex().flex_none().gap(px(1.)).children(quills).when(roomy && saved.quills.len() < super::quill::MOST, |bar| bar.child(plus))
     }
 
     pub(super) fn rubber(&self, saved: &Saved, c: &Colors, cx: &mut Context<Self>) -> Div {
@@ -106,63 +126,6 @@ impl View {
             })
             .collect();
         div().flex().gap(px(2.)).children(dots)
-    }
-
-    fn quill_card(&self, quill: &Quill, many: bool, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let marker = quill.nib == Nib::Marker;
-        let sizes = if marker { [8., 13., 20., 30.] } else { [1., 1.8, 3., 5.] };
-        let sizes: Vec<_> = sizes
-            .into_iter()
-            .enumerate()
-            .map(|(index, size)| {
-                let on = (quill.width - size).abs() < 0.1;
-                let show = if marker { size * 0.7 } else { size * 2.4 + 1. };
-                tool_button(("size", index), "", on, c)
-                    .relative()
-                    .child(div().absolute().size(px(show)).rounded_full().bg(color_of(&quill.color)).border_1().border_color(c.line))
-                    .on_click(cx.listener(move |view, _, _, cx| view.set_quill(cx, |quill| quill.width = size)))
-            })
-            .collect();
-        let nib = |id: &'static str, name: &'static str, nib: Nib, width: f32, title: &'static str, cx: &mut Context<Self>| {
-            tool_button(id, name, quill.nib == nib, c).tooltip(tip(title, "")).on_click(cx.listener(move |view, _, _, cx| {
-                view.set_quill(cx, |quill| {
-                    if quill.nib != nib {
-                        (quill.nib, quill.width) = (nib, width);
-                    }
-                });
-            }))
-        };
-        let less = tool_button("quill-less", "trash", false, c).tooltip(tip(t("Remove pen"), "")).on_click(cx.listener(|view, _, _, cx| {
-            view.pop = None;
-            view.shelf.update(cx, |shelf, cx| {
-                shelf.set(cx, |saved| {
-                    saved.quills.remove(saved.quill);
-                    saved.quill = saved.quill.saturating_sub(1);
-                });
-            });
-        }));
-        let row = div()
-            .flex()
-            .items_center()
-            .gap(px(2.))
-            .child(nib("nib-pen", "pen", Nib::Pen, 1.8, t("Pen"), cx))
-            .child(nib("nib-marker", "marker", Nib::Marker, 13., t("Highlighter"), cx))
-            .child(split(c))
-            .children(sizes)
-            .child(div().flex_1())
-            .when(many, |row| row.child(less));
-        let dots = self.dots(PALETTE, Some(&quill.color), c, cx, |view, color, cx| view.set_quill(cx, |quill| quill.color = color.into()));
-        card(c).p(px(8.)).flex().flex_col().gap(px(6.)).child(row).child(dots)
-    }
-
-    fn set_quill(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Quill)) {
-        self.shelf.update(cx, |shelf, cx| {
-            shelf.set(cx, |saved| {
-                if let Some(quill) = saved.quills.get_mut(saved.quill) {
-                    change(quill);
-                }
-            });
-        });
     }
 
     fn rub_card(&self, parts: bool, c: &Colors, cx: &mut Context<Self>) -> Div {

@@ -158,6 +158,20 @@ impl View {
         cx.notify();
     }
 
+    pub(super) fn rewidth(&mut self, factor: f32, cx: &mut Context<Self>) {
+        if self.picked.is_empty() || !self.may_draw(cx) {
+            return;
+        }
+        self.keep_past();
+        let ids = &self.picked.ids;
+        for stroke in Arc::make_mut(&mut self.strokes[self.picked.page]).iter_mut().filter(|stroke| ids.contains(&stroke.id)) {
+            let stroke = Arc::make_mut(stroke);
+            stroke.width = (stroke.width * factor).clamp(0.3, 60.);
+        }
+        self.save_rescue(cx);
+        cx.notify();
+    }
+
     pub(super) fn delete_picked(&mut self, cx: &mut Context<Self>) {
         if self.picked.is_empty() || !self.may_draw(cx) {
             return;

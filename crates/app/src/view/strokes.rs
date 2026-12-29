@@ -109,6 +109,10 @@ pub fn lighten(color: Hsla) -> Hsla {
     Rgba { r, g, b, a: color.a }.into()
 }
 
+pub fn shade_of(nib: Nib, color: Hsla) -> Hsla {
+    if nib == Nib::Marker { color.opacity(0.45) } else { color }
+}
+
 pub fn shade(stroke: &Stroke, dark: bool) -> Hsla {
     let color = color_of(&stroke.color);
     match (stroke.tool, dark) {

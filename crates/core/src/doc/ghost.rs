@@ -151,11 +151,11 @@ fn kept_links(doc: &Document, leaf: &super::Leaf, veils: &[Frame]) -> Vec<Object
 }
 
 fn forget(doc: &mut Document, gone: &[String]) {
-    let gone: Vec<String> = gone.iter().map(|text| text.trim().to_lowercase()).filter(|text| text.chars().count() > 2).collect();
-    let tells = |object: &Object| {
-        let text = field::text_of(object).to_lowercase();
-        gone.iter().any(|part| text.contains(part))
-    };
+    let counts = |word: &&str| word.chars().count() > if word.starts_with(char::is_lowercase) { 3 } else { 2 };
+    let parts =
+        |text: &str| -> HashSet<String> { text.split(|letter: char| !letter.is_alphanumeric()).filter(counts).map(str::to_lowercase).collect() };
+    let gone: HashSet<String> = gone.iter().flat_map(|text| parts(text)).collect();
+    let tells = |object: &Object| !gone.is_disjoint(&parts(&field::text_of(object)));
     for object in doc.objects.values_mut() {
         let Ok(dict) = object.as_dict_mut() else { continue };
         let marks: [&[u8]; 6] = [b"Dest", b"A", b"Parent", b"First", b"Next", b"Prev"];

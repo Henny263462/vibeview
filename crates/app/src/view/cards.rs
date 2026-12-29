@@ -65,7 +65,12 @@ impl View {
             return self.float(self.picked.page, &area, 50., card(c).child(less));
         }
         let dots = self.dots(PALETTE, None, c, cx, |view, color, cx| view.recolor(color, cx));
-        self.float(self.picked.page, &area, 370., card(c).child(dots).child(split(c)).child(less))
+        let step = |id: &'static str, name: &'static str, title: &'static str, factor: f32, cx: &mut Context<Self>| {
+            tool_button(id, name, false, c).tooltip(tip(title, "")).on_click(cx.listener(move |view, _, _, cx| view.rewidth(factor, cx)))
+        };
+        let thin = step("ink-less", "minus", t("Thinner"), 0.8, cx);
+        let thick = step("ink-more", "plus", t("Thicker"), 1.25, cx);
+        self.float(self.picked.page, &area, 440., card(c).child(dots).child(split(c)).child(thin).child(thick).child(split(c)).child(less))
     }
 
     pub(super) fn chosen_card(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
