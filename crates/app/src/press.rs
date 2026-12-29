@@ -168,11 +168,20 @@ fn lift(mut data: Vec<u8>, wide: u32, night: bool, kept: impl Fn(u32, u32) -> bo
         pixel[..3].iter_mut().for_each(|part| *part = (((*part as u32 - least) * 255 + cover / 2) / cover) as u8);
         pixel[3] = cover as u8;
         if night {
-            let more = 255 - pixel[0].max(pixel[1]).max(pixel[2]);
-            pixel[..3].iter_mut().for_each(|part| *part = ((*part + more) as u32 * 235 / 255) as u8);
+            let [red, green, blue] = lighten([pixel[2], pixel[1], pixel[0]].map(|part| part as f32 / 255.));
+            pixel[..3].copy_from_slice(&[blue, green, red].map(|part| (part * 235.) as u8));
         }
     }
     data
+}
+
+pub fn lighten(color: [f32; 3]) -> [f32; 3] {
+    const LEAST: f32 = 0.42;
+    let more = 1. - color[0].max(color[1]).max(color[2]);
+    let color = color.map(|part| part + more);
+    let light = color[0] * 0.213 + color[1] * 0.715 + color[2] * 0.072;
+    let more = ((LEAST - light) / (1. - light)).max(0.);
+    color.map(|part| part + (1. - part) * more)
 }
 
 pub fn tall(size: (f32, f32), wide: u32) -> u32 {

@@ -141,6 +141,9 @@ impl View {
         if sealing.name.is_none() {
             let known = self.shelf.read(cx).saved.signer.clone();
             let input = cx.new(|cx| InputState::new(window, cx).placeholder(t("Your name")).default_value(known));
+            if sealing.chosen.is_none() {
+                input.update(cx, |input, cx| input.focus(window, cx));
+            }
             let watch = cx.observe(&input, |_, _, cx| cx.notify());
             sealing.name = Some(Field { input, _watch: watch });
         }
@@ -244,7 +247,7 @@ impl View {
             let cert = known.map_or_else(|| cert::create(&typed), Ok)?;
             let now = jiff::ZonedDateTime::now();
             let zone = now.strftime("%:z").to_string().replace(':', "'");
-            let lines = vec![t("Digitally signed by").to_string(), cert.name.clone(), now.strftime("%d.%m.%Y %H:%M").to_string()];
+            let lines = vec![t("Digitally signed by").to_string(), cert.name.clone(), format!("{} {}", super::put::today(), now.strftime("%H:%M"))];
             let place =
                 Place { page, area, field: slot, name: cert.name.clone(), lines, date: format!("D:{}{zone}'", now.strftime("%Y%m%d%H%M%S")), ink };
             let draft = draft(&bytes, "", &place)?;

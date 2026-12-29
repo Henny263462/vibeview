@@ -105,8 +105,8 @@ pub fn color_of(text: &str) -> Hsla {
 
 pub fn lighten(color: Hsla) -> Hsla {
     let color = Rgba::from(color);
-    let more = 1. - color.r.max(color.g).max(color.b);
-    Rgba { r: color.r + more, g: color.g + more, b: color.b + more, a: color.a }.into()
+    let [r, g, b] = crate::press::lighten([color.r, color.g, color.b]);
+    Rgba { r, g, b, a: color.a }.into()
 }
 
 pub fn shade(stroke: &Stroke, dark: bool) -> Hsla {

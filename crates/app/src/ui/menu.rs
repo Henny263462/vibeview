@@ -61,7 +61,7 @@ impl Main {
             Entry::Split => row.h(px(1.)).my(px(5.)).mx(px(6.)).bg(c.line),
             Entry::Check { icon: name, title, on, act } => {
                 let (act, hover) = (act.clone(), c.hover);
-                let color = if *on { c.text } else { c.low };
+                let color = if *on || name.is_empty() { c.text } else { c.low };
                 row.h(px(28.))
                     .px(px(8.))
                     .flex()
@@ -71,7 +71,7 @@ impl Main {
                     .cursor_pointer()
                     .text_color(color)
                     .hover(move |style| style.bg(hover))
-                    .child(icon(name, 15., color))
+                    .when(!name.is_empty(), |row| row.child(icon(name, 15., color)))
                     .child(div().flex_1().min_w_0().truncate().child(title.clone()))
                     .when(*on, |row| row.child(icon("check", 14., c.accent)))
                     .on_click(cx.listener(move |main, _, window, cx| {

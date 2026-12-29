@@ -3,7 +3,7 @@ use super::{Said, View};
 use crate::theme::Colors;
 use gpui::{Context, Div, Entity, KeyDownEvent, Pixels, Point, SharedString, Subscription, Window, div, fill, prelude::*, px};
 use gpui_component::Sizable;
-use gpui_component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_component::input::{IndentInline, Input, InputEvent, InputState, OutdentInline, Textarea, TextareaState};
 use vibeview_core::doc::{self, Field, Kind};
 use vibeview_core::ink::{Frame, Spot};
 
@@ -144,14 +144,15 @@ impl View {
         let at = area.origin - self.area.origin;
         let (wide, high) = (area.size.width, area.size.height.max(px(18.)));
         let big = (high.as_f32() * 0.68).min(12. * self.zoom);
+        let (paper, ink) = if self.night { (c.panel.into(), c.text.into()) } else { (gpui::white(), gpui::black()) };
         let body = match &filling.entry {
             Entry::Line(state) => {
                 let input = Input::new(state).appearance(false).bordered(false).xsmall();
-                input.text_size(px(big)).line_height(px(big * 1.25)).h(high - px(2.)).into_any_element()
+                input.text_color(ink).text_size(px(big)).line_height(px(big * 1.25)).h(high - px(2.)).into_any_element()
             }
             Entry::Rows(state) => {
                 let (size, input) = (11. * self.zoom, Textarea::new(state).appearance(false).bordered(false).xsmall());
-                input.text_size(px(size)).line_height(px(size * 1.25)).h(high - px(2.)).into_any_element()
+                input.text_color(ink).text_size(px(size)).line_height(px(size * 1.25)).h(high - px(2.)).into_any_element()
             }
         };
         let edge = div()
@@ -160,7 +161,7 @@ impl View {
             .top(at.y)
             .w(wide)
             .h(high)
-            .bg(c.panel)
+            .bg(paper)
             .border_1()
             .border_color(c.main)
             .rounded(px(3.))
@@ -168,6 +169,14 @@ impl View {
             .occlude()
             .child(crate::pointer::shield())
             .capture_key_down(cx.listener(Self::field_key))
+            .capture_action(cx.listener(|view, _: &IndentInline, window, cx| {
+                view.next_field(false, window, cx);
+                cx.stop_propagation();
+            }))
+            .capture_action(cx.listener(|view, _: &OutdentInline, window, cx| {
+                view.next_field(true, window, cx);
+                cx.stop_propagation();
+            }))
             .child(body);
         Some(edge)
     }

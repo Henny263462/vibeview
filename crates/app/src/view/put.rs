@@ -19,7 +19,7 @@ pub const STAMPS: &[(&str, &str)] = &[
     ("Done", "#2fa866"),
     ("Approved", "#2f7de1"),
     ("Draft", "#6b7280"),
-    ("Copy", "#6b7280"),
+    ("A copy", "#6b7280"),
     ("Confidential", "#e5484d"),
     ("Urgent", "#e5484d"),
     ("Rejected", "#e5484d"),

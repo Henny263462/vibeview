@@ -9,6 +9,9 @@ impl View {
         if !self.is_ready() || !self.focus.is_focused(window) {
             return;
         }
+        if self.sheet.is_some() && event.keystroke.key != "escape" {
+            return;
+        }
         let held = event.keystroke.modifiers;
         if held.control || held.alt || held.platform {
             return;
@@ -48,6 +51,9 @@ impl View {
     pub fn run(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if !self.is_ready() {
             return false;
+        }
+        if self.sheet.is_some() && !["app.", "tab."].iter().any(|front| id.starts_with(front)) {
+            return true;
         }
         if !["view.", "text.find", "app."].iter().any(|front| id.starts_with(front)) {
             self.settle_input(cx);

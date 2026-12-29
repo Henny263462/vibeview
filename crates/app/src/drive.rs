@@ -15,6 +15,7 @@ enum Step {
     Click([f32; 2]),
     Double([f32; 2]),
     Right([f32; 2]),
+    Held(String, [f32; 2]),
     Hover([f32; 2]),
     Drag(Vec<[f32; 2]>),
     Hold(Vec<[f32; 2]>),
@@ -112,6 +113,15 @@ fn run(step: Step, main: &Entity<Main>, window: &mut Window, cx: &mut App) {
             }
         }
         Step::Click(_) | Step::Double(_) | Step::Right(_) => {}
+        Step::Held(held, spot) => {
+            let modifiers = Modifiers { control: held == "ctrl", shift: held == "shift", ..Modifiers::default() };
+            let (button, position) = (MouseButton::Left, at(spot));
+            go(spot, false, window, cx);
+            draw(window, cx);
+            send(PlatformInput::MouseDown(MouseDownEvent { button, position, modifiers, click_count: 1, first_mouse: false }), window, cx);
+            draw(window, cx);
+            send(PlatformInput::MouseUp(MouseUpEvent { button, position, modifiers, click_count: 1 }), window, cx);
+        }
         Step::Hover(spot) => go(spot, false, window, cx),
         Step::Hold(spots) => {
             press(spots[0], MouseButton::Left, 1, window, cx);

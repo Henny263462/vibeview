@@ -53,7 +53,7 @@ impl Main {
             .map(|(value, shown)| {
                 let (view, field, value) = (view.clone(), field.clone(), value.clone());
                 let on = field.value == value;
-                Entry::check("right", shown, on, move |_, _, cx| {
+                Entry::check("", shown, on, move |_, _, cx| {
                     let (field, value) = (field.clone(), value.clone());
                     view.update(cx, |view, cx| view.put_value(page, field, value, cx));
                 })

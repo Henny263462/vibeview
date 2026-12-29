@@ -207,7 +207,7 @@ impl Main {
             return cx.notify();
         }
         let Some(id) = match_keys(&event.keystroke) else { return };
-        let typing = self.view().is_some_and(|view| !view.read(cx).focus.is_focused(window));
+        let typing = !self.focus.is_focused(window) && self.view().is_some_and(|view| !view.read(cx).focus.is_focused(window));
         if typing && id.starts_with("edit.") {
             return;
         }
