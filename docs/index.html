@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeView</title>
+<meta name="description" content="PDFs lesen und darauf zeichnen. Eine native Windows-App in Rust, Open Source.">
+<meta property="og:title" content="VibeView">
+<meta property="og:description" content="Read PDFs and draw on them. A native Windows app in Rust, open source.">
+<meta property="og:image" content="https://henny263462.github.io/vibeview/shots/share.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<script>
+  let saved = null;
+  try { saved = localStorage.getItem("vibeview-language"); } catch {}
+  document.documentElement.lang = saved || (navigator.language.startsWith("de") ? "de" : "en");
+</script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="logo.svg" alt="" width="26" height="26">VibeView</a>
+  <nav>
+    <a href="https://github.com/Henny263462/vibeview">GitHub</a>
+    <button id="language" type="button"><span lang="de">English</span><span lang="en">Deutsch</span></button>
+  </nav>
+</header>
+
+<main>
+  <section class="start">
+    <h1><span lang="de">PDFs lesen und direkt darauf zeichnen</span><span lang="en">Read PDFs and draw right on them</span></h1>
+    <p>
+      <span lang="de">VibeView öffnet deine PDFs, und du schreibst, zeichnest und markierst auf den Seiten. Eine native Windows-App in Rust, der Quellcode ist offen.</span>
+      <span lang="en">VibeView opens your PDFs, and you write, draw and highlight on the pages. A native Windows app in Rust, and the source is open.</span>
+    </p>
+    <div class="go">
+      <a class="button" href="https://github.com/Henny263462/vibeview/releases/latest/download/VibeView-Setup.exe"><span lang="de">Für Windows laden</span><span lang="en">Download for Windows</span></a>
+      <a class="calm" href="https://github.com/Henny263462/vibeview"><span lang="de">Quellcode ansehen</span><span lang="en">View the source</span></a>
+      <p class="hint">
+        <span lang="de">Für Windows 10 und 11. Es gibt auch eine <a href="https://github.com/Henny263462/vibeview/releases/latest/download/VibeView.exe">portable Version</a> ohne Installation. Beim ersten Start kann Windows warnen, weil die Datei nicht signiert ist.</span>
+        <span lang="en">For Windows 10 and 11. There is also a <a href="https://github.com/Henny263462/vibeview/releases/latest/download/VibeView.exe">portable version</a> without installation. Windows may warn on the first start because the file is not signed.</span>
+      </p>
+    </div>
+    <picture>
+      <source srcset="shots/page-dark.webp" media="(prefers-color-scheme: dark)">
+      <img class="shot" src="shots/page-light.webp" width="1424" height="745" alt="Eine PDF mit Handschrift, einer Markierung und der Werkzeugleiste">
+    </picture>
+  </section>
+
+  <section class="part">
+    <div>
+      <h2><span lang="de">Stift, Textmarker und Formen</span><span lang="en">Pen, highlighter and shapes</span></h2>
+      <p>
+        <span lang="de">Dein Stift schreibt mit Druck. Hältst du am Ende eines Strichs kurz still, wird daraus eine saubere Linie, ein Kreis oder ein Rechteck.</span>
+        <span lang="en">Your pen writes with pressure. Hold still at the end of a stroke and it becomes a clean line, circle or rectangle.</span>
+      </p>
+      <p>
+        <span lang="de">Mit dem Lasso wählst du aus, was du gezeichnet hast, und verschiebst es, änderst Größe und Farbe oder löschst es. Das geht auch noch nach dem Speichern.</span>
+        <span lang="en">Use the lasso to pick what you have drawn, then move, scale, recolour or delete it. This works after saving too.</span>
+      </p>
+    </div>
+    <picture>
+      <source srcset="shots/draw-dark.webp" media="(prefers-color-scheme: dark)">
+      <img class="shot" src="shots/draw-light.webp" width="1424" height="745" loading="lazy" alt="Eine ausgewählte Zeichnung mit Farben zum Ändern">
+    </picture>
+  </section>
+
+  <section class="part">
+    <div>
+      <h2><span lang="de">Schnell zur richtigen Stelle</span><span lang="en">Get to the right spot</span></h2>
+      <p>
+        <span lang="de">Such im ganzen Dokument, spring über das Inhaltsverzeichnis oder die Seitenvorschau und öffne mehrere PDFs in Tabs. VibeView merkt sich, wo du aufgehört hast.</span>
+        <span lang="en">Search the whole document, jump through the contents or the page thumbnails and open several PDFs in tabs. VibeView remembers where you stopped.</span>
+      </p>
+    </div>
+    <picture>
+      <source srcset="shots/find-dark.webp" media="(prefers-color-scheme: dark)">
+      <img class="shot" src="shots/find-light.webp" width="1424" height="745" loading="lazy" alt="Die Suche mit markierten Treffern und dem Inhaltsverzeichnis">
+    </picture>
+  </section>
+
+  <section class="part even">
+    <div>
+      <h2><span lang="de">Es bleibt eine normale PDF</span><span lang="en">It stays an ordinary PDF</span></h2>
+      <p>
+        <span lang="de">Zeichnungen landen als Anmerkungen in der Datei. Andere PDF-Programme zeigen sie also auch an, und der ursprüngliche Inhalt bleibt unverändert.</span>
+        <span lang="en">Drawings go into the file as annotations. Other PDF programs show them too, and the original content stays unchanged.</span>
+      </p>
+      <p>
+        <span lang="de">Deine Dateien verlassen den Computer nicht. VibeView fragt nur GitHub nach neuen Versionen, und das kannst du abschalten.</span>
+        <span lang="en">Your files never leave the computer. VibeView only asks GitHub for new versions, and you can turn that off.</span>
+      </p>
+    </div>
+    <div>
+      <h2><span lang="de">Als Standard für PDFs</span><span lang="en">As the default for PDFs</span></h2>
+      <p>
+        <span lang="de">In den Einstellungen unter „Standard-App“ öffnet ein Knopf die passende Seite in Windows. Dort wählst du VibeView aus, danach reicht ein Doppelklick auf jede PDF.</span>
+        <span lang="en">In the settings under “Default app”, a button opens the right page in Windows. Choose VibeView there, and from then on a double click on any PDF is enough.</span>
+      </p>
+      <p>
+        <span lang="de">Updates lädt VibeView selbst. Du entscheidest zwischen fertigen Versionen und dem Dev-Kanal mit jeder neuen Änderung.</span>
+        <span lang="en">VibeView loads updates by itself. You decide between finished versions and the dev channel with every new change.</span>
+      </p>
+    </div>
+  </section>
+
+  <section class="part" id="build">
+    <div>
+      <h2><span lang="de">Selbst bauen</span><span lang="en">Build it yourself</span></h2>
+      <p>
+        <span lang="de">Dafür brauchst du Windows 10 oder 11, Git, <a href="https://rustup.rs">Rust</a> und die C++-Werkzeuge von Visual Studio.</span>
+        <span lang="en">For that you need Windows 10 or 11, Git, <a href="https://rustup.rs">Rust</a> and the C++ build tools of Visual Studio.</span>
+      </p>
+    </div>
+    <pre><code>git clone https://github.com/Henny263462/vibeview
+cd vibeview
+cargo build --release
+.\target\release\vibeview.exe</code></pre>
+  </section>
+</main>
+
+<footer>
+  <p>
+    <span lang="de">Gehört zu <a href="https://henny263462.github.io/vibenote/">VibeNote</a>. Lizenz: <a href="https://github.com/Henny263462/vibeview/blob/main/LICENSE">AGPL-3.0</a>.</span>
+    <span lang="en">Goes with <a href="https://henny263462.github.io/vibenote/">VibeNote</a>. License: <a href="https://github.com/Henny263462/vibeview/blob/main/LICENSE">AGPL-3.0</a>.</span>
+  </p>
+</footer>
+<script>
+  document.getElementById("language").addEventListener("click", () => {
+    const next = document.documentElement.lang === "de" ? "en" : "de";
+    document.documentElement.lang = next;
+    try { localStorage.setItem("vibeview-language", next); } catch {}
+  });
+</script>
+</body>
+</html>
