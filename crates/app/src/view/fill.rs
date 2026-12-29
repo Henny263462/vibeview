@@ -148,7 +148,7 @@ impl View {
         let body = match &filling.entry {
             Entry::Line(state) => {
                 let input = Input::new(state).appearance(false).bordered(false).xsmall();
-                input.text_color(ink).text_size(px(big)).line_height(px(big * 1.25)).h(high - px(2.)).into_any_element()
+                input.text_color(ink).text_size(px(big)).line_height(px(big * 1.25)).py_0().h(px(big * 1.25)).into_any_element()
             }
             Entry::Rows(state) => {
                 let (size, input) = (11. * self.zoom, Textarea::new(state).appearance(false).bordered(false).xsmall());
@@ -161,6 +161,9 @@ impl View {
             .top(at.y)
             .w(wide)
             .h(high)
+            .flex()
+            .flex_col()
+            .justify_center()
             .bg(paper)
             .border_1()
             .border_color(c.main)

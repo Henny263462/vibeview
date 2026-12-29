@@ -127,15 +127,17 @@ impl View {
     }
 
     pub(super) fn stamp_card(&self, c: &Colors, cx: &mut Context<Self>) -> Div {
-        let hover = c.hover;
+        let (line, main) = (c.line, c.main);
         let rows: Vec<_> = super::put::STAMPS
             .iter()
             .enumerate()
             .map(|(index, (name, color))| {
                 let strokes = super::put::stamp(vibeview_lang::t(name), color);
                 self.show_strokes(("stamp", index), strokes.clone(), 176., 52., cx)
+                    .border_1()
+                    .border_color(line)
                     .cursor_pointer()
-                    .hover(move |style| style.bg(hover))
+                    .hover(move |style| style.border_color(main))
                     .on_click(cx.listener(move |view, _, _, cx| view.place_strokes(strokes.clone(), false, cx)))
             })
             .collect();
