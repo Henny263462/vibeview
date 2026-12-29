@@ -4,6 +4,7 @@ use gpui::{
     App, Bounds, ContentMask, CursorStyle, DispatchPhase, Element, ElementId, Entity, GlobalElementId, Hitbox, HitboxBehavior, InspectorElementId,
     LayoutId, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, Pixels, ScrollEvent, Style, Window, relative,
 };
+use vibeview_core::doc::Kind;
 
 pub struct Canvas(pub Entity<View>);
 
@@ -58,7 +59,8 @@ impl Element for Canvas {
             });
         });
         let view = self.0.read(cx);
-        let (draws, hides) = (view.is_ready() && view.tool != Tool::Hand, view.has_mark());
+        let mouse = matches!(view.tool, Tool::Hand | Tool::Text | Tool::Place | Tool::Veil | Tool::Seal);
+        let (draws, hides) = (view.is_ready() && !mouse && view.sheet.is_none(), view.has_mark());
         crate::pointer::aim(Aim { view: self.0.downgrade(), area: bounds, scale: window.scale_factor(), draws, hides });
         self.listen(hitbox, window);
     }
@@ -108,7 +110,8 @@ impl Canvas {
 
 impl View {
     pub(super) fn has_mark(&self) -> bool {
-        let own = matches!(self.tool, Tool::Pen | Tool::Rub) || crate::pointer::near() && self.tool != Tool::Hand;
+        let own =
+            matches!(self.tool, Tool::Pen | Tool::Rub) || crate::pointer::near() && matches!(self.tool, Tool::Point | Tool::Lasso | Tool::Form(_));
         own && self.is_ready() && !matches!(self.drag, Some(Drag::Pan { .. } | Drag::Bar(_)))
     }
 
@@ -123,7 +126,9 @@ impl View {
             _ if self.on_bar(self.mouse) => return CursorStyle::Arrow,
             _ if self.has_mark() => return CursorStyle::Arrow,
             (_, Tool::Hand) => return CursorStyle::OpenHand,
-            (_, Tool::Form(_)) => return CursorStyle::Crosshair,
+            (_, Tool::Form(_) | Tool::Veil | Tool::Seal) => return CursorStyle::Crosshair,
+            (_, Tool::Text) => return CursorStyle::IBeam,
+            (_, Tool::Place) => return CursorStyle::ClosedHand,
             _ => {}
         }
         match self.corner_at(self.mouse) {
@@ -137,6 +142,9 @@ impl View {
         }
         if self.tool == Tool::Lasso {
             return CursorStyle::Crosshair;
+        }
+        if let Some(field) = self.field_at(page, spot).filter(|_| self.tool == Tool::Point) {
+            return if matches!(field.kind, Kind::Text { .. }) { CursorStyle::IBeam } else { CursorStyle::PointingHand };
         }
         if self.link_at(page, spot).is_some() {
             return CursorStyle::PointingHand;

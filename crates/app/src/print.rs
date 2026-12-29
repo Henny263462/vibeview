@@ -1,4 +1,5 @@
 use crate::press::picture;
+#[cfg(feature = "drive")]
 use crate::view::View;
 use anyhow::{Result, ensure};
 use futures::channel::oneshot;
@@ -8,7 +9,7 @@ use hayro::hayro_syntax::Pdf;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::ops::RangeInclusive;
 use std::ptr::null;
-use vibeview_core::doc::plain;
+use vibeview_core::doc::{dress, plain};
 use vibeview_lang::t;
 use windows_sys::Win32::Foundation::{GlobalFree, HWND};
 use windows_sys::Win32::Graphics::Gdi::{
@@ -25,19 +26,18 @@ const FINEST: f32 = 300.;
 struct Job {
     title: String,
     password: String,
-    bytes: Box<dyn FnOnce() -> Result<Vec<u8>> + Send>,
+    bytes: Vec<u8>,
 }
 
-fn job(view: &View) -> Job {
-    Job { title: view.title().to_string(), password: view.password().into(), bytes: Box::new(view.bytes()) }
-}
-
-pub fn ask(view: &View, window: &Window) -> oneshot::Receiver<Result<bool>> {
-    let owner = match HasWindowHandle::window_handle(window).map(|handle| handle.as_raw()) {
+pub fn owner(window: &Window) -> isize {
+    match HasWindowHandle::window_handle(window).map(|handle| handle.as_raw()) {
         Ok(RawWindowHandle::Win32(raw)) => raw.hwnd.get(),
         _ => 0,
-    };
-    let (job, count) = (job(view), view.pages().min(u16::MAX as usize) as u16);
+    }
+}
+
+pub fn ask(owner: isize, title: String, password: String, bytes: Vec<u8>, count: usize) -> oneshot::Receiver<Result<bool>> {
+    let (job, count) = (Job { title, password, bytes }, count.min(u16::MAX as usize) as u16);
     let (send, done) = oneshot::channel();
     std::thread::spawn(move || send.send(dialog(owner, job, count)));
     done
@@ -73,13 +73,15 @@ pub fn to_file(view: &View, printer: &str, path: &str) -> Result<()> {
     use windows_sys::Win32::Graphics::Gdi::CreateDCW;
     let dc = unsafe { CreateDCW(wide("WINSPOOL").as_ptr(), wide(printer).as_ptr(), null(), null()) };
     ensure!(!dc.is_null(), "no printer {printer}");
-    let done = put(dc, job(view), 1..=view.pages() as u16, Some(path));
+    let job = Job { title: view.title().to_string(), password: view.password().into(), bytes: view.bytes()()? };
+    let done = put(dc, job, 1..=view.pages() as u16, Some(path));
     unsafe { DeleteDC(dc) };
     done
 }
 
 fn put(dc: HDC, job: Job, pages: RangeInclusive<u16>, path: Option<&str>) -> Result<()> {
-    let pdf = plain((job.bytes)()?, &job.password)?;
+    let bytes = dress(&job.bytes, &job.password)?.unwrap_or(job.bytes);
+    let pdf = plain(bytes, &job.password)?;
     let (title, path) = (wide(&job.title), path.map(wide));
     let info = DOCINFOW {
         cbSize: size_of::<DOCINFOW>() as i32,

@@ -17,7 +17,8 @@ impl AssetSource for Assets {
 
 pub fn load_fonts(cx: &App) {
     let fonts = vec![
-        Cow::Borrowed(include_bytes!("../assets/fonts/inter.ttf").as_slice()),
+        Cow::Borrowed(vibeview_core::letters::INTER),
+        Cow::Borrowed(vibeview_core::letters::HAND),
         Cow::Borrowed(include_bytes!("../assets/fonts/mono.ttf").as_slice()),
     ];
     if let Err(error) = cx.text_system().add_fonts(fonts) {

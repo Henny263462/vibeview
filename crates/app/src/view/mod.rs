@@ -1,32 +1,46 @@
 mod bar;
 mod canvas;
+mod cards;
+mod cover;
+mod eyes;
+mod fill;
 mod find;
+mod image;
 mod keep;
 mod lay;
+mod leafs;
+mod maker;
 mod mark;
 mod mouse;
+mod note;
 mod paint;
+pub mod paper;
 mod pen;
 mod pens;
 mod pick;
+pub mod put;
 mod run;
+mod save;
+mod seal;
+mod sheet;
 mod show;
+mod signs;
 mod strokes;
 mod touch;
 mod undo;
+mod veil;
 
 pub use lay::{Fit, REAL};
 pub use mouse::Drag;
+pub use paint::NIGHT;
 
 use crate::press::{Made, Press};
 use crate::shelf::{Shelf, shelf};
-use futures::StreamExt;
-use futures::channel::mpsc::unbounded;
 use gpui::{App, Bounds, Context, Entity, EventEmitter, FocusHandle, Focusable, Pixels, Point, SharedString, Subscription, Task, Window};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::sync::Arc;
-use vibeview_core::doc::{Chapter, Link, Opened};
+use vibeview_core::doc::Opened;
 use vibeview_core::model::{Shape, Stroke};
 use vibeview_core::text::Text;
 
@@ -38,12 +52,20 @@ pub enum Tool {
     Rub,
     Lasso,
     Form(Shape),
+    Text,
+    Place,
+    Veil,
+    Seal,
 }
 
 pub enum Said {
     Menu(Point<Pixels>),
     Zoom(Point<Pixels>),
     Run(&'static str),
+    Edit(Point<Pixels>),
+    Choose(Point<Pixels>, usize, Box<vibeview_core::doc::Field>),
+    Field(Point<Pixels>, usize, Box<vibeview_core::doc::Field>),
+    Open(PathBuf, Option<String>),
     Problem(String),
     Note(String),
     Ready,
@@ -70,15 +92,27 @@ pub struct View {
     pub tool: Tool,
     pub drag: Option<Drag>,
     pub strokes: Leaves,
-    pub chapters: Vec<Chapter>,
+    pub paper: Arc<paper::Paper>,
     pub find: Option<find::Find>,
     lay: lay::Lay,
     fit: Option<Fit>,
     start: Option<(usize, f32)>,
     trail: Vec<[f32; 2]>,
-    links: Vec<Vec<Link>>,
     texts: HashMap<usize, Arc<Text>>,
     file: keep::File,
+    work: paper::Work,
+    pub busy: Option<(SharedString, f32)>,
+    stop: Option<Arc<std::sync::atomic::AtomicBool>>,
+    night: bool,
+    typing: Option<note::Typing>,
+    filling: Option<fill::Filling>,
+    placing: Option<put::Placing>,
+    rescuing: Option<Task<()>>,
+    pub leafs: BTreeSet<usize>,
+    veils: Vec<(usize, vibeview_core::ink::Frame)>,
+    sheet: Option<sheet::Sheet>,
+    proofs: Vec<seal::Proof>,
+    signs: Vec<signs::Sign>,
     past: undo::Past,
     picked: pick::Picked,
     chosen: Option<mark::Chosen>,
@@ -108,7 +142,15 @@ impl View {
     pub fn new(path: PathBuf, cx: &mut Context<Self>) -> Self {
         let shelf = shelf(cx);
         let start = shelf.read(cx).saved.recent.iter().find(|recent| recent.path == path).map(|recent| (recent.page, recent.down));
-        let watch = cx.observe(&shelf, |_, _, cx| cx.notify());
+        let night = shelf.read(cx).saved.night;
+        let watch = cx.observe(&shelf, |view, shelf, cx| {
+            let night = shelf.read(cx).saved.night;
+            if view.night != night {
+                view.night = night;
+                view.repaint(cx);
+            }
+            cx.notify();
+        });
         let mut view = Self {
             shelf,
             path,
@@ -120,15 +162,27 @@ impl View {
             tool: Tool::Point,
             drag: None,
             strokes: Vec::new(),
-            chapters: Vec::new(),
+            paper: Arc::default(),
             find: None,
             lay: lay::Lay::default(),
             fit: Some(Fit::Wide),
             start,
             trail: Vec::new(),
-            links: Vec::new(),
             texts: HashMap::new(),
             file: keep::File::default(),
+            work: paper::Work::default(),
+            busy: None,
+            stop: None,
+            night,
+            typing: None,
+            filling: None,
+            placing: None,
+            rescuing: None,
+            leafs: BTreeSet::new(),
+            veils: Vec::new(),
+            sheet: None,
+            proofs: Vec::new(),
+            signs: Vec::new(),
             past: undo::Past::default(),
             picked: pick::Picked::default(),
             chosen: None,
@@ -163,21 +217,14 @@ impl View {
     }
 
     fn take(&mut self, opened: Opened, cx: &mut Context<Self>) {
-        let (send, mut heard) = unbounded();
-        let press = Press::new(opened.pdf.clone(), send);
-        let ear = cx.spawn(async move |this, cx| {
-            while let Some(made) = heard.next().await {
-                if this.update(cx, |view, cx| view.made(made, cx)).is_err() {
-                    return;
-                }
-            }
-        });
-        self.press = Some((press, ear));
-        self.lay = lay::Lay::new(opened.sizes);
-        self.strokes = opened.strokes.into_iter().map(|page| Arc::new(page.into_iter().map(Arc::new).collect())).collect();
-        self.file.take(opened.base, opened.password, opened.locked, self.strokes.clone());
-        (self.chapters, self.links) = (opened.chapters, opened.links);
+        let (paper, leaves) = paper::Paper::of(opened);
+        (self.paper, self.strokes) = (paper.clone(), leaves.clone());
+        (self.file.paper, self.file.leaves) = (paper, leaves);
+        self.lay = lay::Lay::new(self.paper.sizes.clone());
+        self.hire(cx);
         self.state = State::Ready;
+        self.find_rescue(cx);
+        self.check_seals(cx);
         cx.emit(Said::Ready);
         cx.notify();
     }

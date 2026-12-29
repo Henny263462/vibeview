@@ -35,6 +35,7 @@ impl Main {
             "tab.next" if count > 1 => self.show(self.active.map(|index| (index + 1) % count), window, cx),
             "tab.last" if count > 1 => self.show(self.active.map(|index| (index + count - 1) % count), window, cx),
             "tool.finger" => shelf(cx).update(cx, |shelf, cx| shelf.set(cx, |saved| saved.finger = !saved.finger)),
+            "send.start" => self.say("…", false, cx),
             "file.print" => self.print(window, cx),
             "file.reveal" => {
                 if let Some(view) = self.view() {
@@ -62,9 +63,15 @@ impl Main {
 
     fn print(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(view) = self.view().filter(|view| view.read(cx).is_ready()) else { return };
-        let done = crate::print::ask(view.read(cx), window);
+        let owner = crate::print::owner(window);
+        let (bytes, title) = view.update(cx, |view, cx| (view.ready_bytes(cx), view.title()));
+        let (password, count) = (view.read(cx).password().to_string(), view.read(cx).pages());
         cx.spawn(async move |this, cx| {
-            let Ok(done) = done.await else { return };
+            let done = match bytes.await {
+                Ok(bytes) => crate::print::ask(owner, title.to_string(), password, bytes, count).await,
+                Err(error) => Ok(Err(error)),
+            };
+            let Ok(done) = done else { return };
             let _ = this.update(cx, |main, cx| match done {
                 Ok(true) => main.say(t("Sent to the printer"), false, cx),
                 Ok(false) => {}

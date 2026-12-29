@@ -5,7 +5,7 @@ use crate::text::{Needle, read};
 use lopdf::content::{Content, Operation};
 use lopdf::{EncryptionState, EncryptionVersion, Object, Permissions, Stream, dictionary};
 
-fn sample() -> Document {
+pub fn sample() -> Document {
     let mut doc = Document::with_version("1.5");
     let tree = doc.new_object_id();
     let font = doc.add_object(dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" });
@@ -45,13 +45,13 @@ fn sample() -> Document {
     doc
 }
 
-fn bytes(doc: &mut Document) -> Vec<u8> {
+pub fn bytes(doc: &mut Document) -> Vec<u8> {
     let mut out = Vec::new();
     doc.save_to(&mut out).unwrap();
     out
 }
 
-fn drawn() -> Vec<Vec<Stroke>> {
+pub fn drawn() -> Vec<Vec<Stroke>> {
     let line = Stroke {
         id: "a".into(),
         color: "#d9501c".into(),
@@ -65,7 +65,7 @@ fn drawn() -> Vec<Vec<Stroke>> {
     vec![vec![line.clone()], vec![marker, lit], vec![], vec![line]]
 }
 
-fn opened(data: Vec<u8>, password: &str) -> Opened {
+pub fn opened(data: Vec<u8>, password: &str) -> Opened {
     match open(data, password) {
         Ok(opened) => opened,
         Err(Trouble::Password) => panic!("password"),
@@ -147,7 +147,7 @@ fn reads_chapters_and_links() {
     assert!((back.links[0][0].area.top - 90.).abs() < 0.1 && (back.links[0][0].area.left - 80.).abs() < 0.1);
 }
 
-fn guarded(inline: bool) -> Vec<u8> {
+pub fn guarded(inline: bool) -> Vec<u8> {
     let mut doc = sample();
     doc.trailer.set("ID", vec![Object::string_literal("0123456789abcdef"), Object::string_literal("0123456789abcdef")]);
     let version =

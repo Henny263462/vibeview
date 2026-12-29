@@ -2,16 +2,14 @@ use super::bar::Pop;
 use super::strokes::color_of;
 use super::{Tool, View};
 use crate::commands::{find, spell};
-use crate::pointer::shield;
 use crate::saved::{Quill, Saved};
 use crate::theme::Colors;
 use crate::ui::widgets::{card, choice, choices, icon, split, tip, tool_button};
 use gpui::{Context, Div, Stateful, div, prelude::*, px};
-use vibeview_core::ink::Frame;
 use vibeview_core::model::Nib;
 use vibeview_lang::t;
 
-const PALETTE: &[&str] =
+pub const PALETTE: &[&str] =
     &["#17181b", "#6b7280", "#e5484d", "#d9501c", "#f0a020", "#ffd14a", "#2fa866", "#14a3b8", "#2f7de1", "#7a5af8", "#d6409f", "#8d5a3a"];
 pub const MARKS: &[&str] = &["#ffd14a", "#7ddc8a", "#7cc4ff", "#ff9ec4", "#ffb35c"];
 
@@ -88,7 +86,7 @@ impl View {
         self.over(Pop::Rub, button, || body, cx)
     }
 
-    fn dots(&self, colors: &'static [&'static str], now: Option<&str>, c: &Colors, cx: &mut Context<Self>, pick: Pick) -> Div {
+    pub(super) fn dots(&self, colors: &'static [&'static str], now: Option<&str>, c: &Colors, cx: &mut Context<Self>, pick: Pick) -> Div {
         let dots: Vec<_> = colors
             .iter()
             .enumerate()
@@ -175,35 +173,5 @@ impl View {
             }))
         });
         card(c).p(px(4.)).child(choices(c).children(options))
-    }
-
-    fn float(&self, page: usize, frame: &Frame, wide: f32, bar: Div) -> Option<Div> {
-        let area = self.screen(page, frame);
-        let (at, room) = (area.origin - self.area.origin, self.area.size);
-        if !area.intersects(&self.area) {
-            return None;
-        }
-        let left = (at.x + (area.size.width - px(wide)) / 2.).min(room.width - px(wide + 8.)).max(px(8.));
-        let above = at.y - px(56.);
-        let below = (at.y + area.size.height + px(16.)).min(room.height - px(110.)).max(px(8.));
-        let high = if above > px(6.) { above.min(room.height - px(110.)) } else { below };
-        let bar = bar.relative().occlude().child(shield()).p(px(5.)).flex().items_center().gap(px(2.));
-        Some(div().absolute().left(left).top(high).w(px(wide)).flex().justify_center().child(bar))
-    }
-
-    pub(super) fn picked_card(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
-        let frame = self.picked_frame().filter(|_| self.drag.is_none() && self.seen().contains(&self.picked.page))?;
-        let dots = self.dots(PALETTE, None, c, cx, |view, color, cx| view.recolor(color, cx));
-        let bar = card(c).child(dots).child(split(c)).child(self.button("edit.delete", false, c, cx));
-        self.float(self.picked.page, &frame, 370., bar)
-    }
-
-    pub(super) fn chosen_card(&self, c: &Colors, cx: &mut Context<Self>) -> Option<Div> {
-        self.chosen.as_ref().filter(|chosen| chosen.done && self.drag.is_none())?;
-        let areas = |page: usize| self.chosen_areas(page).into_iter().fold(Frame::NONE, Frame::join);
-        let (page, frame) = self.seen().map(|page| (page, areas(page))).find(|(_, frame)| !frame.is_empty())?;
-        let dots = self.dots(MARKS, None, c, cx, |view, color, cx| view.highlight(color, cx));
-        let bar = card(c).child(icon("marker", 15., c.low).mx(px(4.))).child(dots).child(split(c)).child(self.button("edit.copy", false, c, cx));
-        self.float(page, &frame, 220., bar)
     }
 }

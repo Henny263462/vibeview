@@ -6743,6 +6743,7 @@ dependencies = [
  "gpui_platform",
  "hayro",
  "image",
+ "jiff 1.1.1",
  "raw-window-handle",
  "serde",
  "serde_json",
@@ -6750,6 +6751,7 @@ dependencies = [
  "vibeview-core",
  "vibeview-lang",
  "vibeview-update",
+ "windows 0.62.2",
  "windows-registry",
  "windows-sys 0.61.2",
  "winresource",
@@ -6768,6 +6770,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "ttf-parser",
  "ulid",
  "vibeview-lang",
 ]

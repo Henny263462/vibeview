@@ -24,6 +24,7 @@ enum Act {
     Pinch,
     Draw,
     Change,
+    Frame,
     Done,
 }
 
@@ -78,7 +79,12 @@ impl View {
         (self.touch.start, self.touch.act, self.touch.speed) = (finger.at, Act::Tap, Point::default());
         self.touch.heard = Some(Instant::now());
         let draws = self.shelf.read(cx).saved.finger;
-        if draws && !matches!(self.tool, Tool::Point | Tool::Hand) {
+        if matches!(self.tool, Tool::Veil | Tool::Seal) {
+            let (page, from) = self.leaf(finger.at);
+            (self.touch.act, self.drag) = (Act::Frame, Some(Drag::Frame { page, from, to: from }));
+            return;
+        }
+        if draws && !matches!(self.tool, Tool::Point | Tool::Hand | Tool::Text | Tool::Place) {
             self.touch.act = Act::Draw;
             return self.pen(sample(finger), cx);
         }
@@ -111,6 +117,11 @@ impl View {
             }
             Act::Draw => self.pen(sample(finger), cx),
             Act::Change => self.change_to(self.on_page(self.picked.page, finger.at), cx),
+            Act::Frame => {
+                if let Some(Drag::Frame { page, from, .. }) = self.drag {
+                    self.drag = Some(Drag::Frame { page, from, to: self.on_page(page, finger.at) });
+                }
+            }
             Act::Tap if far(self.touch.start, finger.at) > STILL => {
                 (self.touch.act, self.touch.wait) = (Act::Pan, None);
                 self.touch.heard = Some(Instant::now());
@@ -138,7 +149,7 @@ impl View {
                 self.touch.tapped = (!twice).then(|| (Instant::now(), finger.at));
                 click(self.touch.start, MouseButton::Left, 1 + twice as usize, window, cx);
             }
-            Act::Draw | Act::Change if self.drag.is_some() => self.release(finger.at, cx),
+            Act::Draw | Act::Change | Act::Frame if self.drag.is_some() => self.release(finger.at, cx),
             Act::Pan if self.touch.heard.is_some_and(|heard| heard.elapsed() < Duration::from_millis(60)) => self.glide(cx),
             _ => {}
         }

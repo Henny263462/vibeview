@@ -1,8 +1,10 @@
 mod find;
 mod read;
+mod words;
 
 pub use find::Needle;
 pub use read::read;
+pub use words::Word;
 
 use crate::ink::{Frame, Spot};
 use std::ops::Range;
@@ -17,6 +19,7 @@ pub struct Letter {
 pub struct Text {
     pub text: String,
     pub letters: Vec<Letter>,
+    pub pictures: Vec<Frame>,
 }
 
 impl Text {

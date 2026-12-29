@@ -15,12 +15,30 @@ struct Print {
     image: Arc<RenderImage>,
     bytes: usize,
     used: u64,
+    stale: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kept {
+    Same(usize),
+    Stale(usize),
+    New,
+}
+
+impl Kept {
+    pub fn old(self) -> Option<usize> {
+        match self {
+            Self::Same(page) | Self::Stale(page) => Some(page),
+            Self::New => None,
+        }
+    }
 }
 
 #[derive(Default)]
 pub struct Shown {
     prints: HashMap<Wish, Print>,
     failed: HashSet<Wish>,
+    gone: Vec<Arc<RenderImage>>,
     thumbs: Vec<usize>,
     round: u64,
     waits: Option<Instant>,
@@ -28,7 +46,28 @@ pub struct Shown {
 
 impl Shown {
     pub fn add(&mut self, wish: Wish, image: Arc<RenderImage>, bytes: usize) {
-        self.prints.insert(wish, Print { image, bytes, used: self.round });
+        let old = self.prints.insert(wish, Print { image, bytes, used: self.round, stale: false });
+        self.gone.extend(old.map(|print| print.image));
+    }
+
+    pub fn renew(&mut self, kept: &[Kept]) {
+        self.failed.clear();
+        let mut places: HashMap<usize, Vec<(usize, bool)>> = HashMap::new();
+        for (index, kept) in kept.iter().enumerate() {
+            if let Some(old) = kept.old() {
+                places.entry(old).or_default().push((index, matches!(kept, Kept::Stale(_))));
+            }
+        }
+        for (wish, print) in std::mem::take(&mut self.prints) {
+            let places = wish.page().and_then(|page| places.get(&page)).map_or(&[][..], Vec::as_slice);
+            for (page, stale) in places {
+                let print = Print { image: print.image.clone(), stale: *stale || print.stale, ..print };
+                self.prints.insert(wish.moved(*page), print);
+            }
+            if places.is_empty() {
+                self.gone.push(print.image);
+            }
+        }
     }
 
     pub fn fail(&mut self, wish: Wish) {
@@ -55,6 +94,11 @@ impl Shown {
     }
 
     fn trim(&mut self, room: usize, window: &mut Window) {
+        for image in self.gone.drain(..) {
+            if !self.prints.values().any(|print| Arc::ptr_eq(&print.image, &image)) {
+                let _ = window.drop_image(image);
+            }
+        }
         let mut sum: usize = self.prints.values().map(|print| print.bytes).sum();
         if sum <= room {
             return;
@@ -75,6 +119,12 @@ impl Shown {
 }
 
 impl View {
+    pub(super) fn repaint(&mut self, cx: &mut Context<Self>) {
+        let kept: Vec<Kept> = (0..self.pages()).map(Kept::Stale).collect();
+        self.shown.renew(&kept);
+        self.hire(cx);
+    }
+
     pub(super) fn wide(&self, page: usize, scale: f32) -> u32 {
         ((self.lay.sizes[page].0 * self.zoom * scale).round() as u32).max(1)
     }
@@ -145,7 +195,7 @@ impl View {
         }
         let done = |wish: &Wish| match wish {
             Wish::Text(page) => self.texts.contains_key(page),
-            _ => self.shown.prints.contains_key(wish),
+            _ => self.shown.prints.get(wish).is_some_and(|print| !print.stale),
         };
         wishes.retain(|wish| !done(wish) && !self.shown.failed.contains(wish));
         if let Some((press, _)) = &self.press {
@@ -175,6 +225,9 @@ impl View {
     pub fn rest(&mut self, all: bool, window: &mut Window) {
         self.shown.round += 1;
         self.shown.trim(if all { 0 } else { REST }, window);
+        if all {
+            self.inks.drop_images(window);
+        }
         if let Some((press, _)) = &self.press {
             press.wish(Vec::new());
         }

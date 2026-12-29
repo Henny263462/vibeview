@@ -31,6 +31,7 @@ impl Main {
     }
 
     pub fn leave(&mut self, goal: Goal, window: &mut Window, cx: &mut Context<Self>) {
+        self.tabs.iter().for_each(|tab| tab.view.update(cx, |view, cx| view.settle_input(cx)));
         self.go_on(goal, HashSet::new(), window, cx);
     }
 
@@ -55,6 +56,7 @@ impl Main {
     }
 
     pub fn may_shut(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        self.tabs.iter().for_each(|tab| tab.view.update(cx, |view, cx| view.settle_input(cx)));
         if self.open_question(Goal::Quit, &HashSet::new(), cx).is_some() {
             self.leave(Goal::Quit, window, cx);
             return false;
@@ -100,6 +102,7 @@ impl Main {
     fn give_up(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (Some(mut leaving), Some(view)) = (self.leaving.take(), self.view()) else { return };
         leaving.given_up.insert(view.entity_id());
+        view.update(cx, |view, cx| view.drop_rescue(cx));
         self.go_on(leaving.goal, leaving.given_up, window, cx);
     }
 
@@ -128,7 +131,7 @@ impl Main {
                         .child(icon("save", 18., c.accent).mt(px(1.)))
                         .child(div().min_w_0().font_weight(FontWeight::SEMIBOLD).child(title)),
                 )
-                .child(div().text_size(px(13.)).text_color(c.mid).child(t("Otherwise your drawings and highlights since the last save are lost.")))
+                .child(div().text_size(px(13.)).text_color(c.mid).child(t("Otherwise everything since the last save is lost.")))
                 .child(buttons),
         )
     }

@@ -8,6 +8,9 @@ pub fn outlines(stroke: &Stroke) -> Vec<Vec<Spot>> {
         let corners = |area: &Frame| vec![[area.left, area.top], [area.right, area.top], [area.right, area.bottom], [area.left, area.bottom]];
         return stroke.areas.iter().map(corners).collect();
     }
+    if stroke.corners.is_some() {
+        return Vec::new();
+    }
     let points = thin(&stroke.points, stroke.width);
     let mut parts = Vec::new();
     let mut start = 0;

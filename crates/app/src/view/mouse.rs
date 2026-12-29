@@ -3,7 +3,7 @@ use super::pick::Change;
 use super::{Said, Tool, View};
 use gpui::{Bounds, Context, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point, ScrollEvent, Window, point, px, size};
 use vibeview_core::doc::{Aim, Link};
-use vibeview_core::ink::{Spot, touches};
+use vibeview_core::ink::{Frame, Spot, touches};
 
 const RAIL: f32 = 14.;
 
@@ -15,12 +15,13 @@ pub enum Drag {
     Draw(Draw),
     Rub { page: usize, at: Spot, hit: bool },
     Change(Change),
+    Frame { page: usize, from: Spot, to: Spot },
 }
 
 impl View {
     pub(super) fn held_page(&self) -> Option<usize> {
         match &self.drag {
-            Some(Drag::Lasso(page, _) | Drag::Rub { page, .. }) => Some(*page),
+            Some(Drag::Lasso(page, _) | Drag::Rub { page, .. } | Drag::Frame { page, .. }) => Some(*page),
             Some(Drag::Draw(draw)) => Some(draw.page),
             Some(Drag::Change(change)) => Some(change.page),
             _ => None,
@@ -54,6 +55,8 @@ impl View {
         if !self.is_ready() {
             return;
         }
+        let writes = self.typing.is_some();
+        self.settle_input(cx);
         cx.notify();
         match event.button {
             MouseButton::Middle => return self.pan(event.position),
@@ -73,22 +76,35 @@ impl View {
             let page = self.picked.page;
             return self.begin_change(Some(corner), page, self.on_page(page, event.position));
         }
+        if matches!(self.tool, Tool::Text) || self.tool == Tool::Point && event.click_count == 2 {
+            let known = self.stroke_at(page, spot);
+            if known.is_some_and(|id| self.edit_text(page, &id, window, cx)) {
+                return;
+            }
+        }
         match self.tool {
             Tool::Hand => self.pan(event.position),
+            Tool::Text if !writes => self.begin_text(page, spot, window, cx),
+            Tool::Text => {}
+            Tool::Place => self.put_down(page, spot, cx),
+            Tool::Veil | Tool::Seal => self.drag = Some(Drag::Frame { page, from: spot, to: spot }),
             Tool::Pen => self.begin_draw(page, spot, 0.5, None, cx),
             Tool::Form(form) => self.begin_draw(page, spot, 0.5, Some(form), cx),
             Tool::Rub => self.begin_rub(page, spot, cx),
             Tool::Lasso | Tool::Point if self.holds(page, spot) => self.begin_change(None, page, spot),
             Tool::Lasso => self.begin_lasso(page, spot),
-            Tool::Point => self.press(page, spot, event, cx),
+            Tool::Point => self.press(page, spot, event, window, cx),
         }
     }
 
-    fn press(&mut self, page: usize, spot: Spot, event: &MouseDownEvent, cx: &mut Context<Self>) {
+    fn press(&mut self, page: usize, spot: Spot, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         self.picked.clear();
         if let Some(id) = self.stroke_at(page, spot) {
             self.pick(page, id, cx);
             return self.begin_change(None, page, spot);
+        }
+        if let Some(field) = self.field_at(page, spot).cloned() {
+            return self.press_field(page, field, event.position, window, cx);
         }
         let link = self.link_at(page, spot).filter(|_| !event.modifiers.shift).map(|link| link.aim.clone());
         if let Some(aim) = link {
@@ -113,7 +129,7 @@ impl View {
     }
 
     pub(super) fn link_at(&self, page: usize, spot: Spot) -> Option<&Link> {
-        self.links.get(page)?.iter().rev().find(|link| link.area.holds(spot))
+        self.paper.links.get(page)?.iter().rev().find(|link| link.area.holds(spot))
     }
 
     fn pan(&mut self, from: Point<Pixels>) {
@@ -163,6 +179,10 @@ impl View {
             Some(Drag::Draw(_)) => self.draw_to(spot, 0.5, event.modifiers.shift, cx),
             Some(Drag::Rub { .. }) => self.rub_to(spot, cx),
             Some(Drag::Change(_)) => self.change_to(spot, cx),
+            Some(Drag::Frame { to, .. }) => {
+                *to = spot;
+                cx.notify();
+            }
         }
     }
 
@@ -170,13 +190,30 @@ impl View {
         self.mouse = at;
         match self.drag.take() {
             Some(Drag::Lasso(page, spots)) if spots.len() > 2 => self.end_lasso(page, &spots),
-            Some(Drag::Draw(draw)) => self.end_draw(draw),
+            Some(Drag::Draw(draw)) => self.end_draw(draw, cx),
+            Some(Drag::Rub { hit: true, .. }) => self.save_rescue(cx),
             Some(Drag::Rub { hit: false, .. }) => self.forget_past(),
             Some(Drag::Change(change)) => self.end_change(change, cx),
             Some(Drag::Select(_)) => self.end_select(),
+            Some(Drag::Frame { page, from, to }) => self.end_frame(page, from, to, cx),
             _ => {}
         }
         cx.notify();
+    }
+
+    fn end_frame(&mut self, page: usize, from: Spot, to: Spot, cx: &mut Context<Self>) {
+        let (wide, high) = self.size_of(page);
+        let inside = |spot: Spot| [spot[0].clamp(0., wide), spot[1].clamp(0., high)];
+        let area = Frame::between(inside(from), inside(to));
+        let small = area.wide() * self.zoom < 4. || area.high() * self.zoom < 4.;
+        match self.tool {
+            Tool::Veil if !small => self.veils.push((page, area)),
+            Tool::Seal => {
+                let area = if small { Frame::new(from[0] - 100., from[1] - 28., 200., 56.) } else { area };
+                self.open_sealing(page, area, None, cx);
+            }
+            _ => {}
+        }
     }
 
     pub(super) fn wheel(&mut self, event: &ScrollEvent, cx: &mut Context<Self>) {

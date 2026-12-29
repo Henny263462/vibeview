@@ -1,4 +1,4 @@
-use super::{Drag, Tool, View};
+use super::{Drag, Said, Tool, View};
 use crate::pointer::{Phase, Sample};
 use gpui::Context;
 use std::sync::Arc;
@@ -29,7 +29,7 @@ impl View {
             width: if form.is_some() { quill.width.min(5.) } else { quill.width },
             shape: form,
             points: vec![[spot[0], spot[1], press]],
-            areas: Vec::new(),
+            ..Stroke::default()
         };
         self.drag = Some(Drag::Draw(Draw { page, stroke, form: form.map(|form| (form, spot)), still: spot, fixed: false }));
         cx.notify();
@@ -70,7 +70,7 @@ impl View {
         }));
     }
 
-    pub(super) fn end_draw(&mut self, draw: Draw) {
+    pub(super) fn end_draw(&mut self, draw: Draw, cx: &mut Context<Self>) {
         self.holding = None;
         let mut stroke = draw.stroke;
         if draw.form.is_some() && stroke.points.len() < 2 {
@@ -79,6 +79,7 @@ impl View {
         stroke.points.iter_mut().for_each(|point| *point = [round(point[0]), round(point[1]), (point[2] * 1000.).round() / 1000.]);
         self.keep_past();
         Arc::make_mut(&mut self.strokes[draw.page]).push(Arc::new(stroke));
+        self.save_rescue(cx);
     }
 
     pub fn pen(&mut self, sample: Sample, cx: &mut Context<Self>) {
@@ -90,6 +91,13 @@ impl View {
         match sample.phase {
             Phase::Down => {
                 self.pop = None;
+                self.settle_input(cx);
+                if self.tool == Tool::Point
+                    && let Some(field) = self.field_at(page, spot).cloned()
+                {
+                    return cx.emit(Said::Field(sample.at, page, Box::new(field)));
+                }
+                self.show_draws(cx);
                 match self.tool {
                     _ if sample.eraser => self.begin_rub(page, spot, cx),
                     Tool::Rub => self.begin_rub(page, spot, cx),
@@ -156,6 +164,13 @@ impl View {
 
     pub fn choose(&mut self, tool: Tool, cx: &mut Context<Self>) {
         (self.tool, self.pop) = (tool, None);
+        self.placing = None;
+        if matches!(tool, Tool::Pen | Tool::Rub | Tool::Lasso | Tool::Form(_)) {
+            self.show_draws(cx);
+        }
+        if tool != Tool::Veil {
+            self.veils.clear();
+        }
         if tool != Tool::Point {
             self.chosen = None;
             if tool != Tool::Lasso {
@@ -163,6 +178,12 @@ impl View {
             }
         }
         cx.notify();
+    }
+
+    fn show_draws(&mut self, cx: &mut Context<Self>) {
+        if !self.shelf.read(cx).saved.draws {
+            self.shelf.update(cx, |shelf, cx| shelf.set(cx, |saved| saved.draws = true));
+        }
     }
 
     pub(super) fn drop_marks(&mut self) {

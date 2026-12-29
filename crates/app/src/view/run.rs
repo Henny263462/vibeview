@@ -26,7 +26,9 @@ impl View {
             "end" => self.go_to(self.pages() - 1, None, cx),
             "f3" if self.find.is_some() => self.next_found(!held.shift, cx),
             "escape" if self.pop.is_some() => self.pop = None,
+            "escape" if self.sheet.is_some() => self.sheet = None,
             "escape" if self.chosen.is_some() || !self.picked.is_empty() => self.drop_marks(),
+            "escape" if !self.leafs.is_empty() => self.leafs.clear(),
             "escape" if self.tool != Tool::Point => self.choose(Tool::Point, cx),
             _ => return,
         }
@@ -47,6 +49,9 @@ impl View {
         if !self.is_ready() {
             return false;
         }
+        if !["view.", "text.find", "app."].iter().any(|front| id.starts_with(front)) {
+            self.settle_input(cx);
+        }
         let tool = match id {
             "tool.point" => Some(Tool::Point),
             "tool.hand" => Some(Tool::Hand),
@@ -58,8 +63,13 @@ impl View {
             "tool.rect" => Some(Tool::Form(Shape::Rect)),
             "tool.ellipse" => Some(Tool::Form(Shape::Ellipse)),
             "tool.triangle" => Some(Tool::Form(Shape::Triangle)),
+            "put.text" => Some(Tool::Text),
+            "veil.start" => Some(Tool::Veil),
             _ => None,
         };
+        if tool == Some(Tool::Veil) && !self.begin_veil(cx) || tool == Some(Tool::Text) && !self.may_draw(cx) {
+            return true;
+        }
         if let Some(tool) = tool {
             self.choose(tool, cx);
             return true;
@@ -73,7 +83,23 @@ impl View {
             "edit.redo" => self.undo(false, cx),
             "edit.copy" => self.copy(cx),
             "edit.all" => self.choose_all(cx),
+            "edit.delete" if self.picked.is_empty() && !self.leafs.is_empty() => self.leaf_run("page.delete", window, cx),
             "edit.delete" => self.delete_picked(cx),
+            "tool.draw" => {
+                let on = !self.shelf.read(cx).saved.draws;
+                self.shelf.update(cx, |shelf, cx| shelf.set(cx, |saved| saved.draws = on));
+                self.choose(if on { Tool::Pen } else { Tool::Point }, cx);
+            }
+            "put.sign" => self.show_signs(cx),
+            "put.stamp" => self.pop = Some(super::bar::Pop::Stamps),
+            "put.date" => self.put_date(cx),
+            "put.check" => self.place_strokes(super::put::check(), true, cx),
+            "put.cross" => self.place_strokes(super::put::cross(), true, cx),
+            "put.picture" => self.ask_picture(window, cx),
+            "text.read" => self.read_scans(cx),
+            "seal.start" => self.begin_seal(cx),
+            "view.night" => self.shelf.update(cx, |shelf, cx| shelf.set(cx, |saved| saved.night = !saved.night)),
+            id if id.starts_with("page.") => self.leaf_run(id, window, cx),
             "text.find" => self.open_find(window, cx),
             "text.mark" => {
                 let quills = &self.shelf.read(cx).saved.quills;

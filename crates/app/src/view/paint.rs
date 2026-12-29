@@ -1,8 +1,10 @@
-use super::strokes::color_of;
+use super::strokes::{color_of, lighten};
 use super::{Drag, Tool, View};
 use crate::theme::{Colors, colors};
 use gpui::{App, Bounds, Context, Corners, Window, fill, outline, point, px, size};
 use vibeview_core::model::Nib;
+
+pub const NIGHT: gpui::Rgba = gpui::Rgba { r: 0.106, g: 0.114, b: 0.125, a: 1. };
 
 impl View {
     pub(super) fn paint(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -22,9 +24,10 @@ impl View {
     fn paint_page(&mut self, page: usize, c: &Colors, window: &mut Window) {
         let scale = window.scale_factor();
         let sheet = self.place(page, scale);
-        window.paint_quad(fill(sheet, gpui::white()));
+        window.paint_quad(fill(sheet, if self.night { NIGHT.into() } else { gpui::white() }));
         window.with_content_mask(Some(gpui::ContentMask { bounds: sheet.intersect(&self.area) }), |window| {
             window.paint_layer(|window| {
+                self.paint_fields(page, c, window);
                 self.paint_strokes(page, Nib::Marker, window);
                 self.paint_drag(page, Nib::Marker, c, window);
                 self.paint_found(page, c, window);
@@ -47,20 +50,32 @@ impl View {
             window.paint_layer(|window| {
                 self.paint_strokes(page, Nib::Pen, window);
                 self.paint_drag(page, Nib::Pen, c, window);
+                self.paint_veils(page, c, window);
+                self.paint_held(page, window);
             });
         });
         window.paint_quad(outline(sheet, c.edge, gpui::BorderStyle::Solid));
     }
 
-    fn paint_drag(&self, page: usize, nib: Nib, c: &Colors, window: &mut Window) {
-        match &self.drag {
-            Some(Drag::Draw(draw)) if draw.page == page && draw.stroke.tool == nib => self.paint_stroke(page, &draw.stroke, window),
+    fn paint_held(&mut self, page: usize, window: &mut Window) {
+        let (under, spot) = self.leaf(self.mouse);
+        if under == page && self.inside && self.drag.is_none() && !self.on_bar(self.mouse) {
+            let strokes = self.held_strokes(page, spot).unwrap_or_default();
+            strokes.iter().for_each(|stroke| self.paint_stroke(page, stroke, 0.6, window));
+        }
+    }
+
+    fn paint_drag(&mut self, page: usize, nib: Nib, c: &Colors, window: &mut Window) {
+        let drag = self.drag.take();
+        match &drag {
+            Some(Drag::Draw(draw)) if draw.page == page && draw.stroke.tool == nib => self.paint_stroke(page, &draw.stroke, 1., window),
             Some(Drag::Lasso(at, spots)) if *at == page && nib == Nib::Pen => self.paint_line(page, spots, c.main.into(), window),
             Some(Drag::Change(change)) if change.page == page => {
-                change.strokes.iter().filter(|stroke| stroke.tool == nib).for_each(|stroke| self.paint_stroke(page, stroke, window));
+                change.strokes.iter().filter(|stroke| stroke.tool == nib).for_each(|stroke| self.paint_stroke(page, stroke, 1., window));
             }
             _ => {}
         }
+        self.drag = drag;
     }
 
     fn paint_rail(&self, c: &Colors, window: &mut Window) {
@@ -87,7 +102,9 @@ impl View {
             return window.paint_quad(fill(round(side), c.main).corner_radii(px(side / 2.)));
         };
         let side = (quill.width * self.zoom).max(5.);
-        let color = color_of(&quill.color).opacity(if quill.nib == Nib::Marker { 0.45 } else { 1. });
+        let color = color_of(&quill.color);
+        let color = if self.night && quill.nib == Nib::Pen { lighten(color) } else { color };
+        let color = color.opacity(if quill.nib == Nib::Marker { 0.45 } else { 1. });
         window.paint_quad(fill(round(side + 2.), gpui::white()).corner_radii(px(side / 2. + 1.)));
         window.paint_quad(fill(round(side), color).corner_radii(px(side / 2.)));
     }

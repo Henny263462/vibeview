@@ -77,6 +77,14 @@ impl View {
         self.show_found(cx);
     }
 
+    pub(super) fn find_again(&mut self, cx: &mut Context<Self>) {
+        let pages: Vec<usize> = self.texts.keys().copied().collect();
+        let Some(find) = &mut self.find else { return };
+        (find.now, find.from) = (None, 0);
+        find.found.clear();
+        pages.into_iter().for_each(|page| self.look_in(page, cx));
+    }
+
     pub(super) fn look_in(&mut self, page: usize, cx: &mut Context<Self>) {
         let (Some(find), Some(text)) = (&mut self.find, self.texts.get(&page)) else { return };
         let hits = find.needle.as_ref().map(|needle| needle.hits(text)).unwrap_or_default();

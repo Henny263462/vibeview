@@ -30,6 +30,8 @@ pub struct Main {
     pub(super) leaving: Option<Leaving>,
     pub(super) scroll: UniformListScrollHandle,
     pub(super) chosen: bool,
+    pub(super) slot: Option<usize>,
+    pub(super) rescued: Vec<PathBuf>,
     _watch: Vec<Subscription>,
 }
 
@@ -58,6 +60,8 @@ impl Main {
             leaving: None,
             scroll: UniformListScrollHandle::new(),
             chosen: crate::claim::is_chosen(),
+            slot: None,
+            rescued: crate::rescue::all(),
             _watch: watch,
         }
     }
@@ -83,6 +87,16 @@ impl Main {
             let index = self.active.map_or(self.tabs.len(), |index| index + 1).min(self.tabs.len());
             self.tabs.insert(index, Tab { view, _watch: watch });
             self.show(Some(index), window, cx);
+        }
+    }
+
+    fn dropped(&mut self, paths: &[PathBuf], window: &mut Window, cx: &mut Context<Self>) {
+        let is_picture = |path: &PathBuf| {
+            path.extension().is_some_and(|ending| ["png", "jpg", "jpeg"].contains(&ending.to_string_lossy().to_lowercase().as_str()))
+        };
+        match (paths, self.view()) {
+            ([path], Some(view)) if is_picture(path) => view.update(cx, |view, cx| view.add_picture(path, cx)),
+            _ => self.open(paths.to_vec(), window, cx),
         }
     }
 
@@ -132,6 +146,18 @@ impl Main {
             Said::Menu(at) => self.menu = Some(self.view_menu(*at, view, cx)),
             Said::Zoom(at) => self.menu = Some(self.zoom_menu(*at, view, cx)),
             Said::Run(id) => self.run(id, window, cx),
+            Said::Edit(at) => self.menu = Some(self.edit_menu(*at)),
+            Said::Choose(at, page, field) => self.menu = Some(self.choice_menu(*at, *page, field, view)),
+            Said::Field(at, page, field) => {
+                let (at, page, field) = (*at, *page, (**field).clone());
+                view.update(cx, |view, cx| view.press_field(page, field, at, window, cx));
+            }
+            Said::Open(path, note) => {
+                self.open(vec![path.clone()], window, cx);
+                if let Some(note) = note {
+                    self.say(note.clone(), false, cx);
+                }
+            }
             Said::Problem(text) => self.say(text.clone(), true, cx),
             Said::Note(text) => self.say(text.clone(), false, cx),
             Said::Ready => {
@@ -223,7 +249,7 @@ impl Render for Main {
             .line_height(px(20.))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
-            .on_drop(cx.listener(|main, paths: &ExternalPaths, window, cx| main.open(paths.paths().to_vec(), window, cx)))
+            .on_drop(cx.listener(|main, paths: &ExternalPaths, window, cx| main.dropped(paths.paths(), window, cx)))
             .when(!bare, |page| page.child(self.header(window, cx)))
             .child(body)
             .children(self.covers(&c, cx))

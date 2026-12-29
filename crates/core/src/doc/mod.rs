@@ -1,10 +1,27 @@
+mod draw;
+mod edit;
+mod face;
+mod field;
+mod fill;
+mod ghost;
+mod helv;
 mod look;
 mod own;
+mod pages;
+mod seal;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod trials;
 mod write;
 
+pub use field::{Field, Kind};
+pub use fill::{dress, fill};
+pub use ghost::{Swap, layer, redact};
 pub use look::{Aim, Chapter, Link};
+pub use pages::{From, Slot, arrange, paper};
+pub use seal::{Draft, Place, Seal, draft};
+use write::failed;
 pub use write::write;
 
 use crate::ink::Spot;
@@ -13,6 +30,7 @@ use anyhow::anyhow;
 use hayro_interpret::TransformExt;
 use hayro_syntax::{DecryptionError, LoadPdfError, Pdf};
 use kurbo::{Affine, Point};
+pub use lopdf::ObjectId as Id;
 use lopdf::{Document, IncrementalDocument, LoadOptions, Object, ObjectId};
 use std::borrow::Cow;
 use std::sync::Arc;
@@ -28,6 +46,8 @@ pub struct Opened {
     pub strokes: Vec<Vec<Stroke>>,
     pub chapters: Vec<Chapter>,
     pub links: Vec<Vec<Link>>,
+    pub fields: Vec<Vec<Field>>,
+    pub seals: Vec<Seal>,
     pub locked: Option<String>,
 }
 
@@ -116,6 +136,8 @@ pub fn open(data: Vec<u8>, password: &str) -> Result<Opened, Trouble> {
         strokes: vec![Vec::new(); count],
         chapters: Vec::new(),
         links: vec![Vec::new(); count],
+        fields: vec![Vec::new(); count],
+        seals: Vec::new(),
         locked: Some(locked),
     };
     let doc = match load(&data, password) {
@@ -123,7 +145,9 @@ pub fn open(data: Vec<u8>, password: &str) -> Result<Opened, Trouble> {
         Err(error) => return Ok(bare(error.to_string())),
     };
     let Some(leaves) = leaves(&doc, &pdf) else { return Ok(bare(t("The page list is damaged").into())) };
-    let strokes: Vec<Vec<Stroke>> = leaves.iter().map(|leaf| own::strokes(&doc, leaf)).collect();
+    let mut seen = own::Seen::new();
+    let strokes: Vec<Vec<Stroke>> = leaves.iter().map(|leaf| own::strokes(&doc, leaf, &mut seen)).collect();
+    let (fields, seals) = (field::fields(&doc, &leaves), seal::seals(&doc, &data, &leaves));
     let (chapters, links) = look::look(&doc, &leaves);
     let (mut base, mut shown) = (data.clone(), pdf);
     if strokes.iter().any(|page| !page.is_empty()) {
@@ -132,7 +156,10 @@ pub fn open(data: Vec<u8>, password: &str) -> Result<Opened, Trouble> {
             .filter(|old| render(old.clone(), password).is_ok_and(|old| old.pages().len() == count));
         base = old.unwrap_or(base);
         let clean = write(&base, password, &vec![Vec::<Stroke>::new(); count]).map_err(Trouble::Other)?;
-        shown = render(Arc::new(clean), password)?;
+        let worn = dress(&clean, password).ok().flatten();
+        shown = render(Arc::new(worn.unwrap_or(clean)), password)?;
+    } else if let Ok(Some(worn)) = fill::dressed(&data, password, &doc, &leaves) {
+        shown = render(Arc::new(worn), password)?;
     }
-    Ok(Opened { pdf: Arc::new(shown), base, password: password.into(), sizes, strokes, chapters, links, locked: None })
+    Ok(Opened { pdf: Arc::new(shown), base, password: password.into(), sizes, strokes, chapters, links, fields, seals, locked: None })
 }

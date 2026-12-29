@@ -1,3 +1,4 @@
+use super::paper::Paper;
 use super::{Leaves, Said, State, View};
 use anyhow::{Result, anyhow};
 use gpui::{Context, Task};
@@ -5,29 +6,22 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 use vibeview_core::doc::{Trouble, open, write};
+use vibeview_core::model::Stroke;
 use vibeview_lang::{t, tf};
 
-type Stamp = Option<(SystemTime, u64)>;
+pub type Stamp = Option<(SystemTime, u64)>;
 
 #[derive(Default)]
 pub struct File {
-    base: Arc<Vec<u8>>,
-    password: String,
-    locked: Option<String>,
-    saved: Leaves,
-    stamp: Stamp,
+    pub paper: Arc<Paper>,
+    pub leaves: Leaves,
+    pub stamp: Stamp,
     saving: bool,
 }
 
-fn stamp(path: &Path) -> Stamp {
+pub fn stamp(path: &Path) -> Stamp {
     let data = std::fs::metadata(path).ok()?;
     Some((data.modified().ok()?, data.len()))
-}
-
-impl File {
-    pub fn take(&mut self, base: Arc<Vec<u8>>, password: String, locked: Option<String>, saved: Leaves) {
-        (self.base, self.password, self.locked, self.saved) = (base, password, locked, saved);
-    }
 }
 
 impl View {
@@ -57,30 +51,52 @@ impl View {
     }
 
     pub fn password(&self) -> &str {
-        &self.file.password
+        &self.paper.password
     }
 
     pub fn is_changed(&self) -> bool {
-        self.strokes.len() == self.file.saved.len()
-            && self.strokes.iter().zip(&self.file.saved).any(|(now, old)| !Arc::ptr_eq(now, old) && now != old)
+        if !self.is_ready() {
+            return false;
+        }
+        let same = |(now, old): (&Arc<Vec<Arc<Stroke>>>, &Arc<Vec<Arc<Stroke>>>)| Arc::ptr_eq(now, old) || now == old;
+        self.is_busy() || !Arc::ptr_eq(&self.paper, &self.file.paper) || !self.strokes.iter().zip(&self.file.leaves).all(same)
     }
 
     pub(super) fn may_draw(&mut self, cx: &mut Context<Self>) -> bool {
-        if let Some(reason) = &self.file.locked {
-            cx.emit(Said::Problem(tf("Drawings cannot be saved in this PDF: {}", &[reason])));
+        if let Some(reason) = &self.paper.locked {
+            cx.emit(Said::Problem(tf("This PDF cannot be changed: {}", &[reason])));
         }
-        self.is_ready() && self.file.locked.is_none()
+        self.is_ready() && self.paper.locked.is_none()
     }
 
     pub fn bytes(&self) -> impl FnOnce() -> Result<Vec<u8>> + Send + use<> {
-        let (base, password, strokes, plain) = (self.file.base.clone(), self.file.password.clone(), self.strokes.clone(), self.file.locked.is_some());
+        let (paper, strokes) = (self.paper.clone(), self.strokes.clone());
         move || {
             let pages: Vec<&[_]> = strokes.iter().map(|page| page.as_slice()).collect();
-            if plain { Ok(base.to_vec()) } else { write(&base, &password, &pages) }
+            if paper.locked.is_some() { Ok(paper.base.to_vec()) } else { write(&paper.base, &paper.password, &pages) }
         }
     }
 
+    pub fn ready_bytes(&mut self, cx: &mut Context<Self>) -> Task<Result<Vec<u8>>> {
+        self.settle_input(cx);
+        let idle = self.idle();
+        cx.spawn(async move |this, cx| {
+            let _ = idle.await;
+            let make = this.read_with(cx, |view, _| view.bytes())?;
+            cx.background_executor().spawn(async move { make() }).await
+        })
+    }
+
     pub fn save(&mut self, to: Option<PathBuf>, cx: &mut Context<Self>) -> Task<bool> {
+        self.settle_input(cx);
+        if self.is_busy() {
+            let idle = self.idle();
+            return cx.spawn(async move |this, cx| {
+                let _ = idle.await;
+                let Ok(saved) = this.update(cx, |view, cx| view.save(to, cx)) else { return false };
+                saved.await
+            });
+        }
         if !self.is_ready() || self.file.saving || to.is_none() && !self.is_changed() {
             return Task::ready(!self.is_changed());
         }
@@ -89,7 +105,8 @@ impl View {
             cx.emit(Said::Problem(t("Another program changed this file. Use “Save as” so that nothing is lost.").into()));
             return Task::ready(false);
         }
-        let (path, strokes, bytes) = (to.unwrap_or_else(|| self.path.clone()), self.strokes.clone(), self.bytes());
+        let (paper, strokes, bytes) = (self.paper.clone(), self.strokes.clone(), self.bytes());
+        let path = to.unwrap_or_else(|| self.path.clone());
         let target = path.clone();
         let work = cx.background_executor().spawn(async move {
             vibeview_core::files::write(&target, &bytes()?)?;
@@ -102,7 +119,12 @@ impl View {
                 view.file.saving = false;
                 match done {
                     Ok(stamp) => {
-                        (view.path, view.file.saved, view.file.stamp) = (path, strokes, Some(stamp));
+                        view.drop_rescue(cx);
+                        view.path = path;
+                        (view.file.paper, view.file.leaves, view.file.stamp) = (paper, strokes, Some(stamp));
+                        if view.is_changed() {
+                            view.save_rescue(cx);
+                        }
                         cx.emit(Said::Note(t("Saved").into()));
                         cx.notify();
                         !view.is_changed()

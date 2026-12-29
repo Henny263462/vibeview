@@ -8,6 +8,9 @@ gear=settings hand=hand hash=hash home=house image=image info=info lasso=lasso l
 max=square menu=menu min=minus minus=minus more=ellipsis page=file pdf=file-type pen=pen-tool plus=plus print=printer rect=square redo=redo-2
 restore=copy right=chevron-right search=search select=mouse-pointer-2 shapes=shapes side=panel-left sun=sun moon=moon text=type trash=trash-2
 triangle=triangle undo=undo-2 unlock=lock-open up=chevron-up warn=triangle-alert x=x zoom=zoom-in fit=maximize sync=refresh-cw save=save
+sign=signature date=calendar stamp=stamp pages=files left-turn=rotate-ccw right-turn=rotate-cw blank=file-plus insert=file-input extract=file-output
+note=notebook-pen veil=eye-off scan=scan-text seal=badge-check send=send edit=pencil-line keys=keyboard mail=mail user=user server=server
+shield=shield-check alert=shield-alert clock=clock
 """
 
 source, target = Path(sys.argv[1]), Path(__file__).resolve().parent.parent / "crates/app/assets/icons"

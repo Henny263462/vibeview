@@ -1,15 +1,19 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod assets;
+mod cert;
 mod claim;
+mod clip;
 mod commands;
 mod door;
 #[cfg(feature = "drive")]
 mod drive;
+mod ocr;
 mod pointer;
 mod press;
 mod print;
 mod renew;
+mod rescue;
 mod saved;
 mod shelf;
 mod theme;

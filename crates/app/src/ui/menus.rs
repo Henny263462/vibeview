@@ -3,6 +3,7 @@ use super::window::Main;
 use crate::shelf::shelf;
 use crate::view::{Fit, REAL, View};
 use gpui::{Context, Entity, Pixels, Point};
+use vibeview_core::doc::{Field, Kind};
 use vibeview_lang::t;
 
 impl Main {
@@ -10,7 +11,7 @@ impl Main {
         let view = view.read(cx);
         let mut entries = Vec::new();
         if view.has_text() {
-            entries.extend(["edit.copy", "text.mark"].map(Entry::of));
+            entries.extend(["edit.copy", "text.mark", "veil.start"].map(Entry::of));
             entries.push(Entry::Split);
         }
         if view.has_picked() {
@@ -22,8 +23,56 @@ impl Main {
         Menu { at, entries }
     }
 
+    pub(super) fn edit_menu(&self, at: Point<Pixels>) -> Menu {
+        let parts: [&[&'static str]; 3] = [
+            &["put.text", "put.sign", "put.date", "put.check", "put.cross", "put.stamp", "put.picture"],
+            &["page.show", "page.insert", "text.read", "veil.start"],
+            &["seal.start", "send.start"],
+        ];
+        let mut entries = Vec::new();
+        for part in parts {
+            if !entries.is_empty() {
+                entries.push(Entry::Split);
+            }
+            entries.extend(part.iter().copied().map(Entry::of));
+        }
+        Menu { at, entries }
+    }
+
+    pub(super) fn leaf_menu(&self, at: Point<Pixels>) -> Menu {
+        let first = ["page.left", "page.right", "page.blank", "page.insert"].map(Entry::of);
+        let more = ["page.extract", "page.note"].map(Entry::of);
+        let entries = first.into_iter().chain([Entry::Split]).chain(more).chain([Entry::Split, Entry::of("page.delete")]).collect();
+        Menu { at, entries }
+    }
+
+    pub(super) fn choice_menu(&self, at: Point<Pixels>, page: usize, field: &Field, view: &Entity<View>) -> Menu {
+        let Kind::Choice { options, typed } = &field.kind else { return Menu { at, entries: Vec::new() } };
+        let mut entries: Vec<Entry> = options
+            .iter()
+            .map(|(value, shown)| {
+                let (view, field, value) = (view.clone(), field.clone(), value.clone());
+                let on = field.value == value;
+                Entry::check("right", shown, on, move |_, _, cx| {
+                    let (field, value) = (field.clone(), value.clone());
+                    view.update(cx, |view, cx| view.put_value(page, field, value, cx));
+                })
+            })
+            .collect();
+        if *typed {
+            let (view, field) = (view.clone(), field.clone());
+            entries.push(Entry::Split);
+            entries.push(Entry::check("text", t("Type something else"), false, move |_, window, cx| {
+                let field = field.clone();
+                view.update(cx, |view, cx| view.open_field(page, field, window, cx));
+            }));
+        }
+        Menu { at, entries }
+    }
+
     pub(super) fn zoom_menu(&self, at: Point<Pixels>, view: &Entity<View>, cx: &Context<Self>) -> Menu {
         let now = view.read(cx);
+        let night = shelf(cx).read(cx).saved.night;
         let fits = [("page", t("Page width"), Fit::Wide), ("fit", t("Whole page"), Fit::Whole)];
         let mut entries: Vec<Entry> = fits
             .into_iter()
@@ -40,6 +89,8 @@ impl Main {
                 view.update(cx, |view, cx| view.zoom_to(part / 100. * REAL, view.area.center(), cx));
             })
         }));
+        entries.push(Entry::Split);
+        entries.push(Entry::check("moon", t("Dark pages"), night, |main, window, cx| main.run("view.night", window, cx)));
         Menu { at, entries }
     }
 

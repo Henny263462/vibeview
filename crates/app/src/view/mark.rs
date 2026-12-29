@@ -101,7 +101,7 @@ impl View {
         self.chosen.is_some()
     }
 
-    fn chosen_pages(&self) -> Range<usize> {
+    pub(super) fn chosen_pages(&self) -> Range<usize> {
         self.chosen.as_ref().map_or(0..0, |chosen| chosen.ends().0.0..chosen.ends().1.0 + 1)
     }
 
@@ -140,6 +140,7 @@ impl View {
             Arc::make_mut(&mut self.strokes[page]).push(Arc::new(stroke));
         }
         self.chosen = None;
+        self.save_rescue(cx);
         cx.notify();
     }
 

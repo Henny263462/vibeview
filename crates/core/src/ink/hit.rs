@@ -64,6 +64,9 @@ impl Frame {
 }
 
 pub fn frame(stroke: &Stroke) -> Frame {
+    if let Some([at, right, down]) = stroke.corners {
+        return bounds([at, right, down, [right[0] + down[0] - at[0], right[1] + down[1] - at[1]]]);
+    }
     if !stroke.areas.is_empty() {
         return stroke.areas.iter().copied().fold(Frame::NONE, Frame::join);
     }
@@ -81,6 +84,9 @@ fn segments(stroke: &Stroke) -> impl Iterator<Item = (Spot, Spot)> {
 }
 
 pub fn touches(stroke: &Stroke, spot: Spot, reach: f32) -> bool {
+    if stroke.corners.is_some() {
+        return frame(stroke).grow(reach).holds(spot);
+    }
     if stroke.areas.iter().any(|area| area.grow(reach).holds(spot)) {
         return true;
     }
@@ -89,7 +95,7 @@ pub fn touches(stroke: &Stroke, spot: Spot, reach: f32) -> bool {
 }
 
 pub fn inside(loop_: &[Spot], stroke: &Stroke) -> bool {
-    if !stroke.areas.is_empty() {
+    if !stroke.is_ink() {
         return within(loop_, frame(stroke).middle());
     }
     let hits = stroke.points.iter().filter(|point| within(loop_, [point[0], point[1]])).count();

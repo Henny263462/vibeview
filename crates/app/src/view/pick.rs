@@ -33,7 +33,7 @@ impl Picked {
 }
 
 impl View {
-    fn picks(&self) -> impl Iterator<Item = &Arc<Stroke>> {
+    pub(super) fn picks(&self) -> impl Iterator<Item = &Arc<Stroke>> {
         let leaf = self.strokes.get(self.picked.page).map_or(&[][..], |leaf| leaf.as_slice());
         leaf.iter().filter(|stroke| self.picked.ids.contains(&stroke.id))
     }
@@ -60,7 +60,9 @@ impl View {
 
     pub(super) fn pick(&mut self, page: usize, id: String, cx: &mut Context<Self>) {
         self.chosen = None;
-        self.picked = Picked { page, ids: HashSet::from([id]) };
+        let group = self.strokes[page].iter().find(|stroke| stroke.id == id).and_then(|stroke| stroke.group.clone());
+        let mates = self.strokes[page].iter().filter(|stroke| group.is_some() && stroke.group == group).map(|stroke| stroke.id.clone());
+        self.picked = Picked { page, ids: mates.chain([id]).collect() };
         cx.notify();
     }
 
@@ -140,6 +142,7 @@ impl View {
                 *stroke = Arc::new(changed);
             }
         }
+        self.save_rescue(cx);
     }
 
     pub(super) fn recolor(&mut self, color: &str, cx: &mut Context<Self>) {
@@ -151,6 +154,7 @@ impl View {
         for stroke in Arc::make_mut(&mut self.strokes[self.picked.page]).iter_mut().filter(|stroke| ids.contains(&stroke.id)) {
             Arc::make_mut(stroke).color = color.into();
         }
+        self.save_rescue(cx);
         cx.notify();
     }
 
@@ -161,6 +165,7 @@ impl View {
         self.keep_past();
         let ids = std::mem::take(&mut self.picked.ids);
         Arc::make_mut(&mut self.strokes[self.picked.page]).retain(|stroke| !ids.contains(&stroke.id));
+        self.save_rescue(cx);
         cx.notify();
     }
 }

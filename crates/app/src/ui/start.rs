@@ -29,6 +29,9 @@ impl Main {
             .child(icon("pdf", 17., c.accent))
             .child(div().max_w(px(270.)).truncate().font_weight(FontWeight::MEDIUM).child(name))
             .child(div().flex_1().min_w_0().truncate().text_size(px(12.)).text_color(c.low).child(place))
+            .when(self.rescued.contains(&path), |row| {
+                row.child(div().flex_none().text_size(px(12.)).text_color(c.accent).child(t("Unsaved changes")))
+            })
             .child(
                 div()
                     .id(("forget", index))

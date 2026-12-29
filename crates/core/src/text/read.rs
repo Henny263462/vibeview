@@ -106,7 +106,15 @@ impl Device<'_> for Reader {
         }
     }
 
-    fn draw_image(&mut self, _: Image<'_, '_>, _: ImageDrawProps<'_>) {}
+    fn draw_image(&mut self, image: Image<'_, '_>, props: ImageDrawProps<'_>) {
+        if let Image::Raster(image) = image {
+            let (wide, high) = (image.width() as f64, image.height() as f64);
+            let corners = [(0., 0.), (wide, 0.), (0., high), (wide, high)].map(|(x, y)| spot(props.transform * Point::new(x, y)));
+            if corners.iter().flatten().all(|side| side.is_finite()) {
+                self.text.pictures.push(bounds(corners));
+            }
+        }
+    }
 
     fn pop_clip(&mut self) {}
 

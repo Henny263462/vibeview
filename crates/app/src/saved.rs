@@ -52,6 +52,12 @@ pub struct Saved {
     pub full: bool,
     pub updates: bool,
     pub channel: Option<Channel>,
+    pub draws: bool,
+    pub night: bool,
+    pub text_size: f32,
+    pub text_hand: bool,
+    pub text_color: String,
+    pub signer: String,
 }
 
 impl Default for Saved {
@@ -72,6 +78,12 @@ impl Default for Saved {
             full: false,
             updates: true,
             channel: None,
+            draws: false,
+            night: false,
+            text_size: 12.,
+            text_hand: false,
+            text_color: "#17181b".into(),
+            signer: String::new(),
         }
     }
 }
