@@ -11,5 +11,5 @@ pub use pick::{Channel, Offer};
 pub use semver::Version;
 pub use swap::{beside, swap, sweep};
 
-pub const HOME: &str = "https://api.github.com/repos/Henny263462/vibeview";
+pub const HOME: &str = "https://api.github.com/repos/henny-apps/vibeview";
 pub const FILE: &str = "VibeView.exe";

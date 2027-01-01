@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/logo.svg" width="96" alt="VibeView"></p>
 <h1 align="center">VibeView</h1>
 <p align="center">A native PDF reader for Windows that you can draw in.</p>
-<p align="center"><a href="https://github.com/Henny263462/vibeview/releases/latest/download/VibeView-Setup.exe">Download for Windows</a> · <a href="https://henny263462.github.io/vibeview/">Website</a></p>
+<p align="center"><a href="https://github.com/henny-apps/vibeview/releases/latest/download/VibeView-Setup.exe">Download for Windows</a> · <a href="https://henny-apps.github.io/vibeview/">Website</a></p>
 
 ![A PDF with handwriting, a highlight and the tool bar](docs/shots/page-dark.webp)
 
@@ -14,8 +14,8 @@ The interface speaks English and German. It follows Windows, or you choose under
 
 For Windows 10 and 11, 64-bit:
 
-- [VibeView-Setup.exe](https://github.com/Henny263462/vibeview/releases/latest/download/VibeView-Setup.exe) installs it for your account, without administrator rights. You can remove it in the Windows settings.
-- [VibeView.exe](https://github.com/Henny263462/vibeview/releases/latest/download/VibeView.exe) is the portable version: one file that runs from anywhere.
+- [VibeView-Setup.exe](https://github.com/henny-apps/vibeview/releases/latest/download/VibeView-Setup.exe) installs it for your account, without administrator rights. You can remove it in the Windows settings.
+- [VibeView.exe](https://github.com/henny-apps/vibeview/releases/latest/download/VibeView.exe) is the portable version: one file that runs from anywhere.
 
 The files are not signed, so Windows may warn you on the first start. Choose "More info" and then "Run anyway" if you trust them, or [build it yourself](#build).
 
@@ -31,7 +31,7 @@ Under Settings, Updates you can turn this off or change the channel:
 | Channel | What you get |
 | --- | --- |
 | Release | Finished versions |
-| Dev | A new build after every change to the program. It may have bugs. Also under [Releases](https://github.com/Henny263462/vibeview/releases) |
+| Dev | A new build after every change to the program. It may have bugs. Also under [Releases](https://github.com/henny-apps/vibeview/releases) |
 
 If you go back from Dev to Release, you keep your build until a newer release is out.
 The check asks GitHub for the list of versions and sends nothing about you or your files. A program you built yourself does not update.
@@ -64,7 +64,7 @@ The check asks GitHub for the list of versions and sends nothing about you or yo
 
 **Pages**
 - Move, rotate, delete, insert blank pages, insert another PDF, save pages as a new file
-- Copy pages as a PDF to paste them into [VibeNote](https://github.com/Henny263462/vibenote)
+- Copy pages as a PDF to paste them into [VibeNote](https://github.com/henny-apps/vibenote)
 - Black out: the text and pictures below are removed from the file, not just covered
 - Recognize text in scans, with the text recognition of Windows
 
@@ -86,7 +86,7 @@ Moving pages and blacking out rewrite the file. A page with something blacked ou
 You need Windows 10 or 11, [Rust](https://rustup.rs) and the C++ build tools of Visual Studio.
 
 ```
-git clone https://github.com/Henny263462/vibeview
+git clone https://github.com/henny-apps/vibeview
 cd vibeview
 cargo build --release
 ```

@@ -8,7 +8,7 @@ command = ["cargo", "metadata", "--format-version", "1", "--locked"]
 data = json.loads(subprocess.run(command, capture_output=True, check=True).stdout)
 own = set(data["workspace_members"])
 root = pathlib.Path(__file__).resolve().parent.parent
-print("VibeView is free software. Source: https://github.com/Henny263462/vibeview\n")
+print("VibeView is free software. Source: https://github.com/henny-apps/vibeview\n")
 for path in [root / "LICENSE", *sorted((root / "licenses").glob("*.txt"))]:
     print(f"{'=' * 80}\n{path.stem}\n{'-' * 80}\n{path.read_text(encoding='utf-8')}")
 texts = {}
